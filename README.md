@@ -1,0 +1,57 @@
+# MTLang
+
+Un lenguaje de programación de tipado estático y fuerte, diseñado por **Dimas de Jesús Veliz Blanco**. MTLang es su nombre provisional. El objetivo es construir desde cero un lenguaje, su compilador, una máquina virtual basada en pila, un runtime con garbage collector, una biblioteca estándar, un backend nativo y un gestor de paquetes.
+
+## Estado actual
+
+La gramática v0.1 ha sido consolidada a partir de los manuscritos originales y 72 pasos de revisión. Se realizaron 56 pruebas de reconocimiento y 14 pruebas de desambiguación. No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
+
+### Características acordadas
+
+- Sintaxis C-like, clases, interfaces, herencia simple y genéricos reificados.
+- Funciones de primera clase, lambdas expresivas, referencias a métodos y constructores.
+- Arrays de tamaño fijo, slicing de lectura inspirado en Python e indexadores personalizados.
+- Tipado estático, sin inferencia general en declaraciones; inferencia contextual limitada a foreach y lambdas.
+- Excepciones no comprobadas, strings inmutables y manejo automático de memoria previsto.
+- Instanciación con `Person::new(...)`; arrays con `block::new(...)`; conversiones explícitas mediante `Tipo::cast(...)`.
+
+Ejemplo meramente ilustrativo de sintaxis (no ejecutable aún):
+
+```java
+package example;
+
+public class Program {
+    public static Int square(Int x) -> x * x;
+}
+```
+
+## Documentación y pruebas
+
+- [Gramática EBNF v0.1](specification/grammar.ebnf)
+- [Revisión de coherencia y restricciones contextuales](specification/grammar-validation.md)
+- [Capítulo 1: origen y diseño conceptual (Markdown)](docs/book/MTLang_01_Diseno_conceptual.md)
+- [Capítulo 1 (PDF)](docs/book/MTLang_01_Diseno_conceptual.pdf)
+- [Escaneo original](docs/manuscripts/grammar-scan.pdf)
+- [Pruebas reproducibles de la gramática](tests/check_grammar.py)
+
+Desde la raíz del proyecto:
+
+```sh
+python3 tests/check_grammar.py
+```
+
+El reconocedor de pruebas no es el parser definitivo. La documentación se irá ampliando al cerrar cada etapa.
+
+## Hoja de ruta
+
+1. Diseño conceptual (completado).
+2. Digitalización, revisión y consolidación de la gramática (completado; PDF del capítulo 2 pendiente).
+3. Especificación semántica y sistema de tipos.
+4. Lexer, parser y AST.
+5. Análisis semántico, IR y bytecode.
+6. Runtime, VM de pila y garbage collector.
+7. Biblioteca estándar.
+8. Compilación nativa.
+9. Gestor de paquetes.
+
+Las etapas y su orden podrán ajustarse conforme avance el trabajo. El repositorio es público; por ahora no se ha elegido una licencia de distribución.
