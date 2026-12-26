@@ -31,6 +31,8 @@ public class Program {
 - [Revisión de coherencia y restricciones contextuales](specification/grammar-validation.md)
 - [Capítulo 1: origen y diseño conceptual (Markdown)](docs/book/MTLang_01_Diseno_conceptual.md)
 - [Capítulo 1 (PDF)](docs/book/MTLang_01_Diseno_conceptual.pdf)
+- [Capítulo 2: gramática formal (Markdown)](docs/book/MTLang_02_Gramatica.md)
+- [Capítulo 2 (PDF)](docs/book/MTLang_02_Gramatica.pdf)
 - [Escaneo original](docs/manuscripts/grammar-scan.pdf)
 - [Pruebas reproducibles de la gramática](tests/check_grammar.py)
 
@@ -45,7 +47,7 @@ El reconocedor de pruebas no es el parser definitivo. La documentación se irá 
 ## Hoja de ruta
 
 1. Diseño conceptual (completado).
-2. Digitalización, revisión y consolidación de la gramática (completado; PDF del capítulo 2 pendiente).
+2. Digitalización, revisión y consolidación de la gramática (completado; capítulo 2 publicado).
 3. Especificación semántica y sistema de tipos.
 4. Lexer, parser y AST.
 5. Análisis semántico, IR y bytecode.
