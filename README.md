@@ -9,9 +9,9 @@ La gramática v0.1 ha sido consolidada a partir de los manuscritos originales y 
 ### Características acordadas
 
 - Sintaxis C-like, clases, interfaces, herencia simple y genéricos reificados.
-- Funciones de primera clase, lambdas expresivas, referencias a métodos y constructores.
+- Funciones de primera clase, lambdas expresivas sin clausuras, referencias a métodos (incluidos los de instancia) y constructores.
 - Arrays de tamaño fijo, slicing de lectura inspirado en Python e indexadores personalizados.
-- Tipado estático, sin inferencia general en declaraciones; inferencia contextual limitada a foreach y lambdas.
+- Tipado estático, sin inferencia general en declaraciones; tipado contextual de parámetros de lambdas y adaptación de literales numéricos. La anotación opcional de foreach queda pendiente de aclaración semántica.
 - Excepciones no comprobadas, strings inmutables y manejo automático de memoria previsto.
 - Instanciación con `Person::new(...)`; arrays con `block::new(...)`; conversiones explícitas mediante `Tipo::cast(...)`.
 
@@ -49,7 +49,7 @@ El reconocedor de pruebas no es el parser definitivo. La documentación se irá 
 
 1. Diseño conceptual (completado).
 2. Digitalización, revisión y consolidación de la gramática (completado; capítulo 2 publicado).
-3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–22 aprobadas; continuar en 23).
+3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–42 aprobadas; decisión 43 pendiente).
 4. Lexer, parser y AST.
 5. Análisis semántico, IR y bytecode.
 6. Runtime, VM de pila y garbage collector.
