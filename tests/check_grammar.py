@@ -199,6 +199,10 @@ tests=[
 ('stmt','while (true) { break; }',1),
 ('stmt','foreach (Person p in people) {}',1),
 ('stmt','foreach (p in people) {}',1),
+('stmt','foreach (x in condition ? listA : listB) {}',1),
+('stmt','foreach (x in (condition ? listA : listB)) {}',1),
+('stmt','foreach (Char ch in first+second) {}',1),
+('stmt','foreach (x in [1,2,3]) {}',1),
 ('stmt','if (a) {} elif (b) {} else {}',1),
 ('stmt','if (a) {} else if (b) {}',0),
 ('stmt','if (a) f();',0),
@@ -368,3 +372,32 @@ for typ,src,want,tag in targeted:
   for n in nodes(filtered[0],'FN_PTR'):print('  ref tokens:',seq[n[1]:n[2]])
 print('targeted contextual cases',passed,'/',len(targeted))
 assert passed==len(targeted)
+
+# Coherence review: targeted lexical segmentation witnesses, not a production lexer.
+# At each :: in these index specimens consider the raw token and two COLON.
+# If a viable interpretation is a SLICE, prefer it over an FN_PTR interpretation.
+from itertools import product
+slice_cases=[
+ ('numbers[::-1]','slice'),
+ ('numbers[::2]','slice'),
+ ('numbers[start::step]','slice'),
+ ('numbers[1::2]','slice'),
+ ('numbers[::]','slice'),
+ ('numbers[1:4]','slice'),
+ ('numbers[(person::getName)]','reference'),
+]
+slice_passed=0
+for src,want in slice_cases:
+ seq=tok(src); alternatives=[]
+ for choices in product((False,True),repeat=seq.count('::')):
+  flags=iter(choices); candidate=[]
+  for t in seq:
+   candidate.extend((':',':') if t=='::' and next(flags) else (t,))
+  for tree in contextual_filters(parse_trees(candidate,'CPT_STM'),candidate):
+   kind='slice' if any(nodes(tree,'SLICE')) else 'reference' if any(nodes(tree,'FN_PTR')) else 'other'
+   alternatives.append(kind)
+ selected='slice' if 'slice' in alternatives else 'reference' if 'reference' in alternatives else 'none'
+ ok=selected==want;slice_passed+=ok
+ print(f'slice segmentation: {src}: candidates={alternatives}, preferred={selected}, {"PASS" if ok else "FAIL"}')
+print('slice segmentation cases',slice_passed,'/',len(slice_cases))
+assert slice_passed==len(slice_cases)

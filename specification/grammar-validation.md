@@ -1,7 +1,7 @@
 # MTLang · Revisión de coherencia de la gramática
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
-**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y las revisiones aprobadas en las decisiones 77, 89, 100 y 107.
+**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y las revisiones aprobadas en las decisiones 77, 89, 100, 107 y 111.
 
 ## 1. Alcance y fuentes
 
@@ -20,9 +20,10 @@ No se ha producido todavía el compilador ni el lexer definitivo. Esta revisión
 | Recursividad izquierda directa o indirecta | 0 |
 | Repeticiones de una expresión que acepta la cadena vacía | 0 |
 | Producciones no alcanzables desde UNIT | 3, justificadas |
-| Casos de reconocimiento sintáctico con resultado esperado | 88/88 |
+| Casos de reconocimiento sintáctico con resultado esperado | 92/92 |
 | Pruebas específicas de desambiguación (H1–H7) | 50/50 |
-| Total de pruebas superadas | 138/138 |
+| Pruebas específicas de segmentación de slicing | 7/7 |
+| Total de pruebas superadas | 149/149 |
 
 Las tres reglas no alcanzables desde UNIT son COMMENT y WHITESPACE (consumidas por el lexer, no por el parser) y ABIN_OP (clasificación auxiliar histórica, sin referencias después de consolidar A_OP). Se mantienen para conservar el acuerdo y documentar el modelo léxico.
 
@@ -65,6 +66,7 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `for (;;) {}` | Rechazado |
 | `foreach (Person p in people) {}` | Aceptado |
 | `foreach (p in people) {}` | Aceptado |
+| `foreach (x in condition ? listA : listB) {}` | Aceptado |
 | `if (a) {} elif (b) {} else {}` | Aceptado |
 | `if (a) {} else if (b) {}` | Rechazado |
 | `try {} finally {}` | Aceptado |
@@ -72,7 +74,7 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `x+ =5;` | Rechazado |
 | `getPeople()[0]=person;` | Aceptado |
 
-Se comprobaron además las demás variantes del conjunto de 88 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 50 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
+Se comprobaron además las demás variantes del conjunto de 92 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 50 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
 
 Para reproducir ambas comprobaciones desde la raíz: `python3 tests/check_grammar.py`. El script es un instrumento de validación, no el compilador de MTLang.
 
@@ -140,6 +142,16 @@ Diez casos sintácticos adicionales verifican las variantes pública/privada/pre
 
 Se incorpora this como receptor adicional de FN_PTR mediante la producción indicada arriba. Solo se permite this::metodo en métodos de instancia, no en estáticos, constructores ni lambdas. El uso ordinario de this en constructores no cambia. El receptor de la función vinculada es el objeto original. Se mantienen los requisitos de visibilidad y la prohibición de invocación inmediata; siguen excluidas expresiones arbitrarias como getPerson()::getName o this.field::getName. Los nuevos casos prueban estas formas sintácticas y la desambiguación; el contexto válido de this se comprobará en el analizador semántico futuro.
 
+### Revisión 111: expresiones completas en foreach
+
+```ebnf
+FOREACH_SPEC = "foreach" "(" [ TYPE ] IDENTIFIER "in" CPT_STM ")" ;
+```
+
+Se aprobaron expresiones completas en la sección recorrida; cuatro pruebas adicionales reconocen un ternario sin paréntesis, su variante parentizada, una expresión aditiva y un literal de array. La compatibilidad iterable se verificará semánticamente. En la misma revisión se añadió un conjunto de siete pruebas específicas de segmentación de :: en índices, que consideran las interpretaciones como referencia o slicing y aplican la prioridad acordada. Esto no es un lexer de producción.
+
+Las decisiones 109 y 110 se resuelven semánticamente sin modificar CTOR_BODY ni NUM_LIT: no se admite return en constructores en ningún bloque y se comprueba el valor con signo de los literales negativos. Véase [informe de coherencia](coherence-review.md).
+
 ## 4. Casos resueltos mediante reglas de contexto ya aprobadas
 
 - `::` frente a dos separadores de slicing: en caso de ambigüedad dentro de índices, se prioriza el slicing. Una referencia usada como índice se puede parentizar.
@@ -166,6 +178,6 @@ No son fallos de una gramática sintáctica que las siguientes restricciones se 
 
 Existen detalles aún por decidir en la especificación semántica y de la biblioteca estándar: la representación física de strings/Char, API concreta de Slice, biblioteca matemática, reflexión, punto de entrada y runtime, entre otros. Muchas reglas semánticas correspondientes ya se encuentran aprobadas en la especificación v0.1 en progreso. No se agregaron nuevas características automáticamente. Tampoco se incorporaron sintaxis no acordadas como switch, do-while, restricciones de genéricos, const/readonly u operadores de bits.
 
-Como parte de la consolidación se han mantenido las restricciones originales: FN_PTR admite una cadena de identificadores o this como receptor (decisión 107), pero no una expresión arbitraria; esto no impide usar lambdas o llamadas ordinarias. BASE_ACCESS permite leer/invocar miembros base; asignar directamente a un campo con `base.campo = valor` no coincide con EIDENTIFIER_CHAIN. El acceso para escritura mediante base.campo se ha dejado expresamente pendiente de aclaración durante la revisión de coherencia.
+Como parte de la consolidación se han mantenido las restricciones originales: FN_PTR admite una cadena de identificadores o this como receptor (decisión 107), pero no una expresión arbitraria; esto no impide usar lambdas o llamadas ordinarias. BASE_ACCESS permite reconocer una forma base.miembro; por decisión 108, la resolución semántica solo permite invocar implementaciones de métodos de la clase base, no leer ni escribir campos mediante base.campo.
 
-Las cuatro cuestiones H1-H4 y las revisiones H5-H7 se comprobaron con 50 casos específicos; en total se superaron 138 comprobaciones, incluyendo los casos de sealed y this::metodo. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.
+Las cuatro cuestiones H1-H4 y las revisiones H5-H7 se comprobaron con 50 casos específicos; en total se superaron 149 comprobaciones: 92 de reconocimiento, 50 de desambiguación y 7 de segmentación de slicing. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.

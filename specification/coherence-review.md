@@ -2,7 +2,7 @@
 
 **Autor:** Dimas de Jesús Veliz Blanco  
 **Fecha:** 27 de diciembre de 2026  
-**Estado:** revisión inicial en pausa; decisiones 01–108 aprobadas, decisión 109 sin aprobar.  
+**Estado:** revisión inicial documentada; las cuestiones de consulta se resolvieron posteriormente con las decisiones 109–111 (véase §5).  
 **Base examinada:** commit 58307587f8928b952f0b642078da9c5fcc60b43f0ca42a15795658c7a868b580 (gramática v0.1 y 107 decisiones registradas; se incluye asimismo la decisión 108 posterior, aprobada en conversación).
 
 Este informe conserva los resultados de la revisión y distingue hallazgos, restricciones semánticas y aspectos aplazados. No constituye una especificación definitiva ni una implementación. Se ejecutó el reconocedor existente sobre una copia de trabajo: no se modificaron las producciones ni las pruebas del repositorio. Antes de corregir las contradicciones se requiere aprobación expresa del autor.
@@ -50,19 +50,19 @@ Alternativas a consultar:
 - **A (recomendación presentada):** permitir return; tanto directamente como dentro de bloques y prohibir return con expresión en constructores; modificar CTOR_BODY para usar FSTM y comprobar el retorno sin valor semánticamente.
 - **B:** prohibir todo return en constructores, incluidos bloques anidados, mediante análisis semántico, conservando la gramática.
 
-**Estado:** el autor pidió pausar antes de responder. No se ha aprobado ninguna alternativa ni cambiado la EBNF.
+**Estado en la revisión inicial:** pendiente al pausar. Resolución posterior: opción B, decisión 109 aprobada (véase §5).
 
 ### 2.2. Literales de los mínimos enteros con signo
 
 La decisión 03 tipa los literales enteros positivos por rango; el signo negativo es un operador unario. Una escritura como Short n = -32768; o Long n = -9223372036854775808; se reconoce sintácticamente, pero el número positivo que sigue al signo puede no caber en el tipo esperado o en Long. La semántica de adaptación de literales y la validación del mínimo entero con signo requieren una aclaración explícita. También conviene comprobar Int n = -2147483648; y los casos fuera de rango. Este detalle se había aplazado al analizador en 03 y no se resuelve en este informe.
 
-**Estado:** pendiente de consulta; sin propuesta aprobada.
+**Estado en la revisión inicial:** pendiente de consulta. Resolución posterior: decisión 110 aprobada (véase §5).
 
 ### 2.3. Alcance de las expresiones recorridas por foreach
 
 La producción actual es FOREACH_SPEC = "foreach" "(" [ TYPE ] IDENTIFIER "in" ECALL_STM ")" ;. ECALL_STM no cubre toda expresión CPT_STM directamente. El reconocedor admite foreach (x in numbers) {} y foreach (x in (condition ? left : right)) {}, pero rechaza foreach (x in condition ? left : right) {} sin paréntesis. Se debe confirmar si se mantiene la limitación original o se permite una expresión completa; no es necesariamente una contradicción semántica.
 
-**Estado:** pendiente de consulta, sin cambio.
+**Estado en la revisión inicial:** pendiente de consulta. Resolución posterior: decisión 111 aprobada (véase §5).
 
 ## 3. Cuestiones resueltas o de implementación
 
@@ -72,4 +72,31 @@ La producción actual es FOREACH_SPEC = "foreach" "(" [ TYPE ] IDENTIFIER "in" E
 
 ## 4. Reanudación y cierre
 
-Reanudar por 2.1, decisión 109, consultando una cuestión cada vez. Luego resolver 2.2 y 2.3 y completar la coherencia global, sin incorporar funcionalidades no aprobadas. La fase semántica permanece abierta y no se genera todavía el PDF del libro.
+La revisión inicial quedó en pausa por 2.1, decisión 109. Las resoluciones posteriores aprobadas se documentan a continuación; el informe conserva la situación original como registro histórico.
+
+## 5. Resoluciones aprobadas y nueva comprobación
+
+| Hallazgo | Resolución |
+|---|---|
+| Retorno en constructores | 109: opción B. Se prohíbe todo return, incluso en bloques anidados. Restricción semántica; CTOR_BODY no cambia. |
+| Mínimo entero con signo | 110: se comprueba el valor con signo del literal directamente bajo el operador unario negativo. Byte conserva rango 0–255. No se modifica la EBNF de literales. |
+| Expresiones de foreach | 111: CPT_STM reemplaza a ECALL_STM en FOREACH_SPEC. Se valida el tipo iterable durante análisis semántico. |
+| Segmentación de slicing | Se añaden siete comprobaciones específicas de las interpretaciones con :: frente a dos COLON y de su prioridad. No se cambia la regla del lenguaje. |
+| base.campo | 108: restricción semántica; queda registrado en la especificación. |
+
+Se ejecutó la suite actualizada contra la EBNF revisada:
+
+| Comprobación | Resultado |
+|---|---:|
+| Producciones | 117 |
+| Referencias inexistentes / no productivas / recursividad izquierda / repeticiones anulables | 0 / 0 / 0 / 0 |
+| Reconocimiento sintáctico | 92/92 |
+| Casos específicos de desambiguación | 50/50 |
+| Casos de segmentación de slicing | 7/7 |
+| **Total** | **149/149** |
+
+Las nuevas pruebas de segmentación incluyen numbers[::-1], numbers[::2], numbers[start::step] (ambas interpretaciones, prioridad slicing), numbers[1::2], numbers[::], numbers[1:4] y numbers[(person::getName)] (referencia parentizada). Las cuatro nuevas pruebas sintácticas de foreach incluyen ternario directo, ternario entre paréntesis, expresión aditiva y literal de array.
+
+No quedan decisiones pendientes entre los hallazgos de la revisión inicial. Las verificaciones semánticas (por ejemplo, return dentro de un constructor, rango de literales, tipos de foreach, visibilidad, referencias y sellado) se han especificado, pero todavía no se pueden ejecutar en un compilador de MTLang. La validación no constituye prueba formal de ausencia de ambigüedades ni sustituye un lexer/parser definitivo. Se conservan las cuestiones de implementación y API en sus etapas correspondientes.
+
+La gramática y las 111 decisiones aprobadas quedan listas para la consolidación editorial del capítulo 3. No se ha generado todavía dicho PDF.

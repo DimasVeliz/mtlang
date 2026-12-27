@@ -80,7 +80,7 @@ LOOP_BODY = "{" { FSTM } "}" ;
 FOR_LP = FOR_SPEC LOOP_BODY ;
 FOR_SPEC = "for" "(" ( TVAR | ASGM ) EOS BOOLEAN_STM EOS ASGM ")" ;
 FOREACH_LP = FOREACH_SPEC LOOP_BODY ;
-FOREACH_SPEC = "foreach" "(" [ TYPE ] IDENTIFIER "in" ECALL_STM ")" ;
+FOREACH_SPEC = "foreach" "(" [ TYPE ] IDENTIFIER "in" CPT_STM ")" ;
 
 COND = "if" "(" BOOLEAN_STM ")" COND_BODY
        { "elif" "(" BOOLEAN_STM ")" COND_BODY } [ "else" COND_BODY ] ;
@@ -174,6 +174,10 @@ ABIN_OP = "+" | "-" | "*" | "/" | "%" ;
    Los tipos incorporados se mantienen como identificadores. *)
 
 (* 9. Restricciones de reconocimiento aprobadas (fuera de EBNF pura):
+   - Se prohíbe return en constructores, también dentro de bloques anidados
+     que admitan FSTM; es una comprobación semántica. CTOR_BODY no cambia.
+   - En foreach, CPT_STM permite expresiones completas; la compatibilidad
+     iterable y la evaluación única se establecen semánticamente.
    - sealed solo modifica clases y es incompatible con abstract; la EBNF
      excluye la combinación. Se comprueba semánticamente que ninguna clase
      derive de una clase sellada, incluso si es una especialización genérica.

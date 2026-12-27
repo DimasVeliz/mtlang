@@ -2,7 +2,7 @@
 
 **Autor:** Dimas de Jesús Veliz Blanco  
 **Fecha:** 27 de diciembre de 2026  
-**Estado:** decisiones 77, 89, 100 y 107 aprobadas; modificación posterior a la edición de trabajo del capítulo 2.
+**Estado:** decisiones 77, 89, 100, 107 y 111 aprobadas; modificación posterior a la edición de trabajo del capítulo 2.
 
 El capítulo 2 en PDF y Markdown conserva la edición publicada al cerrar la etapa 02. La versión vigente de la gramática es [grammar.ebnf](../../specification/grammar.ebnf), revisada durante la etapa 03. Esta nota registra explícitamente las diferencias, sin atribuir al manuscrito original una decisión posterior.
 
@@ -24,7 +24,7 @@ La decisión 89 recupera la intención original del autor: el punto se usa para 
 
 Los argumentos iniciales especializan la clase cuando el receptor es un tipo; los restantes especializan el método. En una referencia ligada a una instancia, solo se especifican los argumentos del método. La separación se realiza durante la resolución semántica, sin inferencia y con error ante ambigüedad. La forma List<Int> se mantiene para tipos y declaraciones, así como Counter<Int>.count para campos estáticos. Los operadores ::cast, ::is, block::new y base::new conservan su sintaxis.
 
-El reconocedor actualizado superó 88 pruebas de reconocimiento y 50 de desambiguación (138 en total). Consulte [la revisión de coherencia](../../specification/grammar-validation.md) y [la decisión 77](../../specification/semantics-v0.1.md#77-revisión-sintáctica-argumentos-genéricos-después-de-new-o-del-método).
+El reconocedor actualizado superó 92 pruebas de reconocimiento, 50 de desambiguación y 7 de segmentación de slicing (149 en total). Consulte [la revisión de coherencia](../../specification/grammar-validation.md) y [la decisión 77](../../specification/semantics-v0.1.md#77-revisión-sintáctica-argumentos-genéricos-después-de-new-o-del-método).
 
 La restricción contextual H6 rechaza la invocación inmediata de FN_PTR, también parentizada, y distingue llamadas y referencias sin cambiar las producciones de declaraciones ni la lista genérica unificada. Véase la [decisión 89](../../specification/semantics-v0.1.md#89-corrección-de-la-distinción-entre-llamada-y-referencia-a-método).
 
@@ -41,5 +41,13 @@ sealed impide que una clase sea utilizada como base y es incompatible con abstra
 ### Referencias mediante this (decisión 107)
 
 FN_PTR admite this como receptor, exclusivamente en métodos de instancia; no en constructores, métodos estáticos o lambdas. Se mantiene this ordinario en constructores. No se admiten expresiones arbitrarias ni invocación inmediata de una referencia obtenida con ::. Las pruebas nuevas de reconocimiento y desambiguación no sustituyen las comprobaciones semánticas de contexto de this.
+
+### Expresiones completas en foreach (decisión 111)
+
+```ebnf
+FOREACH_SPEC = "foreach" "(" [ TYPE ] IDENTIFIER "in" CPT_STM ")" ;
+```
+
+Se admiten expresiones completas en foreach, incluido un ternario sin necesidad de paréntesis adicionales. Las decisiones 109 y 110 no cambian las producciones de constructores ni de literales: se comprueban semánticamente. La suite incorpora también siete pruebas de segmentación de slicing conforme a la prioridad ya acordada.
 
 La nota se integrará en una futura revisión del libro. No se ha generado un nuevo PDF ni se ha cerrado la etapa semántica.

@@ -2,7 +2,7 @@
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
 **Etapa:** 03, especificación semántica y sistema de tipos  
-**Estado:** checkpoint de trabajo, decisiones 01–108 aprobadas; consolidación en curso; no es una especificación completa ni una implementación.  
+**Estado:** checkpoint de trabajo, decisiones 01–111 aprobadas; cuestiones detectadas en la revisión resueltas; no es una especificación completa ni una implementación.  
 **Fecha del checkpoint:** 27 de diciembre de 2026.
 
 La gramática formal v0.1 está disponible en [grammar.ebnf](grammar.ebnf). Esta especificación desarrolla su significado sin cambiar silenciosamente la sintaxis. Los ejemplos son ilustrativos: no existe aún compilador, runtime ni biblioteca estándar ejecutable.
@@ -38,7 +38,7 @@ Float f = 3.14;
 Double d = 3.14;
 ```
 
-No se incorporan sufijos de tipos numéricos. El signo negativo es un operador unario según la gramática. Los detalles de diagnóstico de literales fuera de rango y del mínimo entero con signo se concretarán al implementar el análisis léxico/semántico.
+No se incorporan sufijos de tipos numéricos. El signo negativo es un operador unario según la gramática. Los literales negativos directamente bajo el operador unario se comprueban por su valor con signo conforme a la decisión 110; el formato de diagnóstico queda para el analizador.
 
 ## 04. Conversiones numéricas implícitas
 
@@ -439,7 +439,7 @@ Se ratifica que private restringe tipos al paquete y miembros (campos, métodos 
 
 ## 53. Constructores y encadenamiento a la clase base
 
-Los constructores no se heredan, pueden sobrecargarse y no tienen tipo de retorno. No pueden ser estáticos, virtuales ni abstractos. Si no se declara ninguno, se genera uno público sin parámetros. Cada constructor invoca un constructor de la clase base mediante : base::new(...) o, en ausencia de especificación, mediante una invocación implícita al constructor base sin parámetros accesible. Si este no existe, debe seleccionarse explícitamente otro constructor accesible. Object es la excepción por ser la raíz. No se permite encadenar constructores de la misma clase mediante this::new(...).
+Los constructores no se heredan, pueden sobrecargarse y no tienen tipo de retorno; return está prohibido en cualquier punto de su cuerpo (109). No pueden ser estáticos, virtuales ni abstractos. Si no se declara ninguno, se genera uno público sin parámetros. Cada constructor invoca un constructor de la clase base mediante : base::new(...) o, en ausencia de especificación, mediante una invocación implícita al constructor base sin parámetros accesible. Si este no existe, debe seleccionarse explícitamente otro constructor accesible. Object es la excepción por ser la raíz. No se permite encadenar constructores de la misma clase mediante this::new(...).
 
 ```java
 public class Animal {
@@ -836,10 +836,40 @@ La restricción de invocación inmediata de 89 sigue aplicando, incluso entre pa
 
 Decisión aprobada durante la revisión de coherencia. base se reserva para invocar implementaciones de métodos de la clase base (sin despacho virtual, conforme a 51) y para encadenar constructores mediante base::new en la declaración del constructor (53). No se permite leer ni escribir campos mediante base.campo. Los campos públicos heredados se acceden a través de this (o por su nombre simple según 27 y 92), dado que se prohíbe el ocultamiento de campos públicos heredados (49). Los miembros privados de la clase base siguen siendo inaccesibles. Esto es deliberadamente más restrictivo que C#, que sí permite acceso a campos mediante base. No se modifica la EBNF; la prohibición de base.campo como campo se verifica durante el análisis semántico.
 
-## Punto de reanudación (consolidación; decisión 109 pendiente)
+## 109. Retorno en constructores
 
-**Las decisiones 01–108 están aprobadas.** La revisión de coherencia se inició sin modificar la gramática. Se reprodujeron las 138 pruebas existentes y se realizaron casos adicionales; se detectó una inconsistencia de reconocimiento de return en constructores y dos cuestiones de aclaración, además de una limitación del reconocimiento léxico de slicing en el instrumento de pruebas. Los resultados y propuestas están en [coherence-review.md](coherence-review.md).
+El autor seleccionó la opción B de la revisión de coherencia: se prohíbe completamente return en constructores, tanto sin expresión como con expresión, incluso dentro de bloques condicionales, bucles, try/catch/finally u otros bloques anidados. Se comprobará durante el análisis semántico. La EBNF de CTOR_BODY no cambia; aunque ciertos bloques anidados compartan FSTM y reconozcan un return, tal instrucción es semánticamente inválida en un constructor.
 
-Retomar desde **la decisión 109: retorno en constructores**. La opción A propuesta es permitir return; en cualquier posición válida y prohibir devolver valores; la opción B es prohibir return completamente en constructores, incluidos bloques anidados. Ninguna ha sido elegida. No modificar ninguna regla afectada sin la aprobación explícita del autor. Después resolver el tratamiento de mínimos enteros con signo y confirmar el alcance de expresiones de foreach; mejorar la comprobación de slicing sin alterar la sintaxis aprobada.
+## 110. Literales enteros negativos y límites de representación
 
-No se ha cerrado la etapa 03, no se ha generado el PDF del capítulo 3 y no se ha implementado el compilador.
+Se conserva Byte sin signo (0–255). El signo negativo no forma parte del token NUM_LIT: es un operador unario. Cuando se aplica directamente a un literal entero, el compilador comprueba el rango del valor resultante con signo antes de rechazar la magnitud positiva por rango. Esto permite representar los mínimos de Short, Int y Long. El tipo predeterminado se determina conforme a 03 considerando el valor con signo, y se respeta la adaptación al tipo numérico esperado si es representable. Esta excepción contextual no se aplica a variables ni introduce conversiones implícitas adicionales entre ellas; las operaciones aritméticas ordinarias conservan sus comprobaciones de desbordamiento.
+
+```java
+Short s = -32768;                   // Válido
+Int i = -2147483648;                // Válido
+Long l = -9223372036854775808;       // Válido
+// Short bad = -32769;              // Error de compilación
+// Byte bad = -1;                   // Error de compilación
+```
+
+## 111. Expresiones completas en foreach
+
+Se sustituye ECALL_STM por CPT_STM dentro de FOREACH_SPEC:
+
+```ebnf
+FOREACH_SPEC = "foreach" "(" [ TYPE ] IDENTIFIER "in" CPT_STM ")" ;
+```
+
+La expresión recorrida puede ser cualquier expresión completa admitida por la gramática, incluido un ternario sin paréntesis adicionales. Se comprueba semánticamente que su resultado sea iterable y se conserva la evaluación única de la expresión, el tipado de 69–70 y la mutabilidad de la variable de 79.
+
+```java
+foreach (x in condition ? listA : listB) {
+    // Recorrido
+}
+```
+
+## Consolidación y siguiente etapa
+
+**Las decisiones 01–111 están aprobadas.** Se resolvieron las tres cuestiones de la revisión inicial de coherencia: return en constructores, literales negativos en límites de representación y expresiones completas en foreach. Se amplió la prueba de segmentación de :: en slicing sin introducir nuevas reglas del lenguaje. Se superaron 92 casos de reconocimiento, 50 pruebas de desambiguación y 7 pruebas específicas de segmentación (149 en total). Véase [coherence-review.md](coherence-review.md) y [grammar-validation.md](grammar-validation.md).
+
+La especificación y gramática quedan listas para la consolidación editorial del capítulo 3. No existe aún un compilador, analizador semántico ni VM implementados. Los detalles de implementación, API de biblioteca estándar y runtime se preservan como trabajo de sus respectivas etapas. El siguiente paso es preparar el capítulo 3 y, tras su revisión, iniciar el diseño del lexer, parser y AST. No se ha generado todavía el PDF de dicho capítulo.

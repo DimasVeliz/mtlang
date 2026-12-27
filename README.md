@@ -4,7 +4,7 @@ Un lenguaje de programación de tipado estático y fuerte, diseñado por **Dimas
 
 ## Estado actual
 
-La gramática v0.1 se consolidó a partir de los manuscritos originales y 72 pasos de revisión; después se revisó la sintaxis genérica y la distinción entre llamada y referencia en las decisiones 77 y 89 y se incorporó sealed en la decisión 100 y this::metodo en la decisión 107. Se superaron 88 pruebas de reconocimiento y 50 pruebas de desambiguación (138 en total). No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
+La gramática v0.1 se consolidó a partir de los manuscritos originales y 72 pasos de revisión; después se revisó la sintaxis genérica y la distinción entre llamada y referencia en las decisiones 77 y 89 y se incorporó sealed en la decisión 100 y this::metodo en la decisión 107 y las expresiones completas de foreach en la decisión 111. Se superaron 92 pruebas de reconocimiento, 50 de desambiguación y 7 de segmentación de slicing (149 en total). No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
 
 ### Características acordadas
 
@@ -51,7 +51,7 @@ El reconocedor de pruebas no es el parser definitivo. La documentación se irá 
 
 1. Diseño conceptual (completado).
 2. Digitalización, revisión y consolidación de la gramática (completado; capítulo 2 publicado).
-3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–108 aprobadas; consolidación en curso, decisión 109 pendiente).
+3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–111 aprobadas; revisión de coherencia resuelta, capítulo 3 pendiente de edición).
 4. Lexer, parser y AST.
 5. Análisis semántico, IR y bytecode.
 6. Runtime, VM de pila y garbage collector.
