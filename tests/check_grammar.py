@@ -121,12 +121,22 @@ def recognises(seq,start='UNIT',return_chart=False):
      chart[j+1].add((lhs,rhs,k+1,origin))
  if return_chart:return chart
  return ('@START',(start,),1,0) in chart[N]
-kw=set('package import class interface enum public private static instance abstract virtual override constructor this base new block void cast is throw try catch finally indexer get set if elif else while for foreach in break continue return true false null'.split())
+kw=set('package import class interface enum public private static instance abstract sealed virtual override constructor this base new block void cast is throw try catch finally indexer get set if elif else while for foreach in break continue return true false null'.split())
 def tok(src):
  raw=re.findall(r'::|->|\+=|-=|\*=|/=|%=|==|!=|<=|>=|&&|\|\||[A-Za-z_][A-Za-z_0-9]*|[0-9]+|[^\s]',src)
  return [('IDENTIFIER' if x not in kw else x) if re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*',x) else 'NUM_LIT' if x.isdigit() else x for x in raw]
 tests=[
 ('unit','package example; class Program {}',1),
+('unit','package p; public sealed class Person {}',1),
+('unit','package p; sealed class Box<T> : Base, IFoo<T> {}',1),
+('unit','package p; private sealed class A {}',1),
+('unit','package p; abstract sealed class A {}',0),
+('unit','package p; sealed abstract class A {}',0),
+('unit','package p; sealed interface I {}',0),
+('unit','package p; sealed enum E { A }',0),
+('unit','package p; class A { public sealed Int f() -> 1; }',0),
+('unit','package p; class sealed {}',0),
+('unit','package p; sealed class A : Base {}',1),
 ('unit','package example; import system.io.*; public abstract class Program : Base, IFoo<Int> {}',1),
 ('unit','package example; public enum Color { Red, Green }',1),
 ('unit','package example; interface Marker {}',1),

@@ -4,11 +4,11 @@ Un lenguaje de programación de tipado estático y fuerte, diseñado por **Dimas
 
 ## Estado actual
 
-La gramática v0.1 se consolidó a partir de los manuscritos originales y 72 pasos de revisión; después se revisó la sintaxis genérica y la distinción entre llamada y referencia en las decisiones 77 y 89. Se superaron 72 pruebas de reconocimiento y 43 pruebas de desambiguación (115 en total). No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
+La gramática v0.1 se consolidó a partir de los manuscritos originales y 72 pasos de revisión; después se revisó la sintaxis genérica y la distinción entre llamada y referencia en las decisiones 77 y 89 y se incorporó sealed en la decisión 100. Se superaron 82 pruebas de reconocimiento y 43 pruebas de desambiguación (125 en total). No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
 
 ### Características acordadas
 
-- Sintaxis C-like, clases, interfaces, herencia simple y genéricos reificados.
+- Sintaxis C-like, clases, interfaces, herencia simple, clases abstractas y selladas (`sealed`), y genéricos reificados.
 - Funciones de primera clase, lambdas expresivas sin clausuras, referencias a métodos (incluidos los de instancia) y constructores.
 - Arrays de tamaño fijo, slicing de lectura inspirado en Python e indexadores personalizados.
 - Tipado estático, sin inferencia general en declaraciones; tipado contextual de parámetros de lambdas y foreach, adaptación de literales numéricos y tipado de literales de arrays.
@@ -34,7 +34,7 @@ public class Program {
 - [Capítulo 1 (PDF)](docs/book/MTLang_01_Diseno_conceptual.pdf)
 - [Capítulo 2: gramática formal, edición histórica (Markdown)](docs/book/MTLang_02_Gramatica.md)
 - [Capítulo 2 (PDF, edición histórica)](docs/book/MTLang_02_Gramatica.pdf)
-- [Revisión posterior del capítulo 2: nueva sintaxis genérica](docs/book/MTLang_02_Errata_genericos.md)
+- [Revisiones posteriores del capítulo 2: genéricos, referencias y sealed](docs/book/MTLang_02_Errata_genericos.md)
 - [Escaneo original](docs/manuscripts/grammar-scan.pdf)
 - [Pruebas reproducibles de la gramática](tests/check_grammar.py)
 
@@ -50,7 +50,7 @@ El reconocedor de pruebas no es el parser definitivo. La documentación se irá 
 
 1. Diseño conceptual (completado).
 2. Digitalización, revisión y consolidación de la gramática (completado; capítulo 2 publicado).
-3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–89 aprobadas; decisión 90 pendiente).
+3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–100 aprobadas; decisión 101 pendiente).
 4. Lexer, parser y AST.
 5. Análisis semántico, IR y bytecode.
 6. Runtime, VM de pila y garbage collector.

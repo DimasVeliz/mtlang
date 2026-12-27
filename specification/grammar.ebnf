@@ -40,7 +40,7 @@ TYPED_VAR = TYPE IDENTIFIER ;
 
 (* 3. Clases y miembros *)
 CLASS_DEF = CLASS_DEC CLASS_BODY ;
-CLASS_DEC = [ VIS_SPEC ] [ "abstract" ] "class" COM_SPEC [ IH_SPEC ] ;
+CLASS_DEC = [ VIS_SPEC ] [ "abstract" | "sealed" ] "class" COM_SPEC [ IH_SPEC ] ;
 CLASS_BODY = "{" { CLASS_MEMBERS } "}" ;
 CLASS_MEMBERS = QTVAR EOS | CTOR | FN_DEC | INDEXER_DEC ;
 TVAR = TYPED_VAR [ "=" CPT_STM ] ;
@@ -163,7 +163,7 @@ WHITESPACE = ? uno o más caracteres de espacio ASCII, TAB, CR o LF ? ;
 ABIN_OP = "+" | "-" | "*" | "/" | "%" ;
 
 (* Palabras reservadas: excluidas de IDENTIFIER por el lexer.
-   package import class interface enum public private static instance abstract
+   package import class interface enum public private static instance abstract sealed
    virtual override constructor this base new block void cast is if elif else
    while for foreach in break continue return try catch finally throw
    indexer get set true false null
@@ -174,6 +174,9 @@ ABIN_OP = "+" | "-" | "*" | "/" | "%" ;
    Los tipos incorporados se mantienen como identificadores. *)
 
 (* 9. Restricciones de reconocimiento aprobadas (fuera de EBNF pura):
+   - sealed solo modifica clases y es incompatible con abstract; la EBNF
+     excluye la combinación. Se comprueba semánticamente que ninguna clase
+     derive de una clase sellada, incluso si es una especialización genérica.
    - GENERIC_TYPE_REF como expresión primaria requiere que el próximo token
      sea un punto. Los constructores y FN_PTR tienen sus propias reglas.
    - FN_PTR representa únicamente una referencia a método, no una llamada.

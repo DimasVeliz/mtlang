@@ -2,7 +2,7 @@
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
 **Etapa:** 03, especificación semántica y sistema de tipos  
-**Estado:** checkpoint de trabajo, decisiones 01–89 aprobadas; decisión 90 pendiente; no es una especificación completa ni una implementación.  
+**Estado:** checkpoint de trabajo, decisiones 01–100 aprobadas; decisión 101 pendiente; no es una especificación completa ni una implementación.  
 **Fecha del checkpoint:** 27 de diciembre de 2026.
 
 La gramática formal v0.1 está disponible en [grammar.ebnf](grammar.ebnf). Esta especificación desarrolla su significado sin cambiar silenciosamente la sintaxis. Los ejemplos son ilustrativos: no existe aún compilador, runtime ni biblioteca estándar ejecutable.
@@ -641,7 +641,7 @@ Type actual = person.getType(); // Student
 
 ## 84. Metadatos de tipos
 
-Metadatos inmutables disponibles en el binario: nombre, paquete, categoría, clase base, interfaces, argumentos genéricos, tipo de elemento de array, miembros públicos (campos, métodos y constructores) y si es abstracto. No se requiere acceder al código fuente durante la ejecución. La API solo expone miembros públicos. Los nombres definitivos de las operaciones quedan para la biblioteca estándar.
+Metadatos inmutables disponibles en el binario: nombre, paquete, categoría, clase base, interfaces, argumentos genéricos, tipo de elemento de array, miembros públicos (campos, métodos y constructores) y si es abstracto o sellado (sealed, decisión 100). No se requiere acceder al código fuente durante la ejecución. La API solo expone miembros públicos. Los nombres definitivos de las operaciones quedan para la biblioteca estándar.
 
 ## 85. Lectura, escritura y rutas de campos
 
@@ -707,6 +707,76 @@ Double result = fn(25);
 
 Se mantienen como excepciones las construcciones de instanciación ::new (incluidos block::new y base::new), ::cast y ::is. Se conservan las referencias a constructores y su invocación directa. El operador de slicing :: interpretado como separadores en el índice no se modifica. Los argumentos genéricos se escriben una sola vez después del método (o new), con la partición de 77. La gramática conserva FN_PTR como referencia y aplica una restricción contextual de reconocimiento que impide su invocación inmediata, incluidas las instrucciones y destinos de asignación. La resolución estática de nombres distingue campos estáticos invocables de métodos (no se confunde aceptación sintáctica con validez semántica).
 
-## Punto de reanudación (decisión 90 pendiente)
+## 90. Validación del acceso a miembros estáticos y de instancia
 
-**Las decisiones 01–89 están aprobadas.** Continuar con la resolución semántica del acceso a miembros estáticos y de instancia (validación de receptores, nombres no cualificados y ambigüedades), que aún debe plantearse al autor sin presuponer reglas no confirmadas. Quedan el punto de entrada, semántica de ejecución y revisión global de coherencia. No se ha cerrado la etapa 03 ni generado su PDF.
+No se permite acceder a miembros estáticos mediante una instancia ni a miembros de instancia mediante el nombre de una clase. Dentro de la propia clase se permiten nombres no cualificados de miembros accesibles; métodos de instancia pueden acceder a miembros de ambos tipos y métodos estáticos solo implícitamente a miembros estáticos. Acceder explícitamente a miembros de otra instancia desde un método estático sí es una operación ordinaria. Se comprueba durante el análisis semántico. Se conserva la distinción de llamada por punto y referencia con :: de 89.
+
+## 91. Clases utilitarias
+
+Invocar métodos estáticos no requiere instanciar la clase. Para impedir instanciación externa de una clase utilitaria, se declara un constructor privado; no se añade static class. Un constructor privado no impide que la propia clase se instancie internamente, pero sí que código externo lo invoque y que una derivada lo invoque sin acceso.
+
+```java
+public class Math {
+    private constructor Math() {}
+    public static Int square(Int x) -> x * x;
+}
+// Math.square(5): válido.
+// Math::new(): error fuera de Math.
+```
+
+## 92. Resolución de nombres ambiguos
+
+Para nombres simples usados como expresiones o receptores: variables locales y parámetros preceden a miembros accesibles de la clase actual, que preceden a tipos resolubles conforme a las reglas de paquetes/importaciones. No se realiza una segunda búsqueda automática si el nombre seleccionado no es compatible con la operación. La referencia a un tipo puede desambiguarse por su nombre completamente cualificado. Las posiciones estrictamente de tipo siguen las reglas de resolución de tipos.
+
+## 93. Punto de entrada
+
+Se admiten cuatro firmas de método main público, estático y no genérico:
+
+```java
+public static void main()
+public static void main(String[] args)
+public static Int main()
+public static Int main(String[] args)
+```
+
+Son firmas ilustrativas, no declaraciones con cuerpo. La clase que contiene el punto de entrada no puede requerir argumentos genéricos. La VM invoca main sin instanciar su clase. Un resultado Int representa el código de salida; terminación normal de void equivale a 0.
+
+## 94. Ejecutables y bibliotecas
+
+Un ejecutable tiene exactamente un punto de entrada seleccionado. Si hay un único main válido, el compilador puede seleccionarlo automáticamente; si hay varios, debe especificarse explícitamente la clase y, si hace falta, la firma. Una biblioteca no necesita punto de entrada: puede contener métodos llamados main sin que se ejecuten como tal. Ambos artefactos pueden contener clases y funciones públicas y dependencias; las aplicaciones se ejecutan directamente y las bibliotecas se importan como dependencias. El formato de configuración y distribución se definirá en el diseño del compilador y gestor de paquetes, sin palabras reservadas adicionales.
+
+## 95. Arranque y argumentos
+
+La VM carga el programa y sus dependencias necesarias, identifica el punto de entrada, inicializa estáticamente su clase, prepara los argumentos e invoca main. String[] args nunca es null; es un array vacío si no hay argumentos. Se entregan como strings sin conversiones automáticas ni nombre del ejecutable. Si main no declara parámetros, no recibe los argumentos. La sintaxis de comandos y las extensiones de binarios quedan para la VM.
+
+## 96. Terminación del programa
+
+main void: código 0 al finalizar normalmente; main Int: código indicado. Una excepción no capturada llega al punto de entrada, ejecutando finally correspondientes durante la propagación normal, y causa código distinto de 0, con diagnóstico del tipo de excepción, mensaje y traza. Al finalizar se liberan los recursos administrados por la VM. Una interrupción externa o terminación forzada puede no ejecutar finally. El mapeo de códigos de salida al sistema operativo queda para el runtime.
+
+## 97. Límites de recursos
+
+Se prevén límites configurables e independientes para memoria total de VM, heap y pila. Cuando no hay espacio en heap, se intenta recuperar memoria mediante GC antes de rechazar la asignación; si falta memoria se lanza OutOfMemoryException cuando el runtime pueda gestionarla con seguridad. Superar el límite de pila produce StackOverflowException fatal, terminando la ejecución. El programa no puede aumentar sus propios límites; no se amplían automáticamente. La configuración, contabilidad y gestión concreta se diseñarán con la VM; no se afirma que exista ya una implementación.
+
+## 98. Gestión automática de memoria
+
+Los objetos y arrays se gestionan automáticamente y permanecen vivos mientras sean alcanzables desde el programa; se incluyen receptores de referencias vinculadas a métodos de instancia. Los objetos inalcanzables pueden recolectarse aunque formen ciclos. No se garantiza momento exacto de recolección. No hay liberación manual, destructores, finalizadores, punteros a memoria ni referencias débiles inicialmente. La recolección no altera la identidad observable. Los recursos externos (archivos, conexiones, etc.) se cierran explícitamente, mediante try-finally cuando corresponda. El algoritmo de GC queda para la etapa de VM.
+
+## 99. Ejecución monohilo
+
+Un programa dispone de un único hilo observable. Las llamadas son síncronas; se permite recursividad con límite de pila. No existen hilos de usuario, concurrencia, async, await, bloqueos ni mecanismos de sincronización, ni ejecución concurrente de código MTLang en la misma instancia de VM. La implementación interna futura puede utilizar mecanismos que no alteren este modelo observable.
+
+## 100. Restricciones de herencia y clases sealed (decisión revisada)
+
+Object, Exception y las clases definidas por el usuario permiten herencia salvo restricción expresa del lenguaje o ausencia de constructor base accesible. No se permite derivar de String, Function, Action, Type, Slice, arrays, tipos primitivos ni enumeraciones.
+
+Tras aprobar inicialmente aplazar sealed y final, el autor revisó esta decisión y aprobó incorporar **sealed** para clases propias. No se introduce final. Una clase sellada no puede ser utilizada como clase base, incluidas todas las especializaciones de una clase genérica sellada. Puede heredar de una clase no sellada e implementar interfaces conforme a las reglas normales. sealed es palabra reservada y modificador exclusivo de clase; es incompatible con abstract.
+
+```java
+public sealed class Person {}
+```
+
+Si otra clase declara Person como base, se produce error semántico. La EBNF excluye de manera sintáctica la combinación abstract sealed y el uso de sealed en declaraciones de interfaces, enums o métodos. Los metadatos de tipo conservan el indicador de sellado, necesario para comprobar herencia incluso cuando el tipo proviene de una biblioteca. El acceso a ese indicador puede formar parte de los metadatos inmutables de Type. No se introduce un nuevo modificador para métodos.
+
+## Punto de reanudación (decisión 101 pendiente)
+
+**Las decisiones 01–100 están aprobadas; 100 incluye su revisión que incorpora sealed.** Queda por resolver explícitamente la sobrecarga de operadores definida por el usuario (siguiente tema propuesto, todavía no aprobado), las cuestiones menores que surjan de la revisión global y la consolidación de la etapa 03. No se ha cerrado la etapa ni generado su PDF.

@@ -1,7 +1,7 @@
 # MTLang · Revisión de coherencia de la gramática
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
-**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y las revisiones aprobadas en las decisiones 77 y 89.
+**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y las revisiones aprobadas en las decisiones 77, 89 y 100.
 
 ## 1. Alcance y fuentes
 
@@ -20,9 +20,9 @@ No se ha producido todavía el compilador ni el lexer definitivo. Esta revisión
 | Recursividad izquierda directa o indirecta | 0 |
 | Repeticiones de una expresión que acepta la cadena vacía | 0 |
 | Producciones no alcanzables desde UNIT | 3, justificadas |
-| Casos de reconocimiento sintáctico con resultado esperado | 72/72 |
+| Casos de reconocimiento sintáctico con resultado esperado | 82/82 |
 | Pruebas específicas de desambiguación (H1–H6) | 43/43 |
-| Total de pruebas superadas | 115/115 |
+| Total de pruebas superadas | 125/125 |
 
 Las tres reglas no alcanzables desde UNIT son COMMENT y WHITESPACE (consumidas por el lexer, no por el parser) y ABIN_OP (clasificación auxiliar histórica, sin referencias después de consolidar A_OP). Se mantienen para conservar el acuerdo y documentar el modelo léxico.
 
@@ -38,6 +38,10 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `package p; interface Marker {}` | Aceptado |
 | `package p; enum E {}` | Rechazado: enum no vacío |
 | `public abstract Int f();` dentro de una clase abstracta | Aceptado |
+| `public sealed class Person {}` | Aceptado |
+| `sealed class Box<T> : Base, IFoo<T> {}` | Aceptado |
+| `abstract sealed class A {}` | Rechazado |
+| `sealed interface I {}` | Rechazado |
 | `getFunction()(5)` | Aceptado |
 | `Map::new<List<Int>,String>()` | Aceptado |
 | `Converter.convert<String,Int>(5)` | Aceptado |
@@ -66,7 +70,7 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `x+ =5;` | Rechazado |
 | `getPeople()[0]=person;` | Aceptado |
 
-Se comprobaron además las demás variantes del conjunto de 72 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 43 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
+Se comprobaron además las demás variantes del conjunto de 82 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 43 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
 
 Para reproducir ambas comprobaciones desde la raíz: `python3 tests/check_grammar.py`. El script es un instrumento de validación, no el compilador de MTLang.
 
@@ -120,6 +124,16 @@ FN_PTR representa una referencia a método y prohíbe su invocación inmediata, 
 
 La EBNF general permite reconocer inicialmente FN_PTR y sufijos; igual que en H4, una regla contextual de reconocimiento aplica la prohibición. El reconocedor no es un parser definitivo y las pruebas de aridad, tipos y visibilidad quedan para el análisis semántico futuro.
 
+### Revisión 100: clases selladas
+
+La decisión 100 se revisó para incorporar sealed como palabra reservada y modificador exclusivo de clase, mutuamente excluyente con abstract.
+
+```ebnf
+CLASS_DEC = [ VIS_SPEC ] [ "abstract" | "sealed" ] "class" COM_SPEC [ IH_SPEC ] ;
+```
+
+Diez casos sintácticos adicionales verifican las variantes pública/privada/predeterminada, clases genéricas y herencia, la exclusión mutua, el rechazo en interfaces, enums, métodos y como identificador. La EBNF no comprueba si el tipo base es sellado: el analizador semántico futuro deberá rechazar la derivación de cualquier clase sellada, incluidas las procedentes de bibliotecas y especializaciones genéricas, utilizando sus metadatos. No se añade final.
+
 ## 4. Casos resueltos mediante reglas de contexto ya aprobadas
 
 - `::` frente a dos separadores de slicing: en caso de ambigüedad dentro de índices, se prioriza el slicing. Una referencia usada como índice se puede parentizar.
@@ -133,7 +147,7 @@ La EBNF general permite reconocer inicialmente FN_PTR y sufijos; igual que en H4
 No son fallos de una gramática sintáctica que las siguientes restricciones se comprueben fuera de ella:
 
 - Resolución de paquetes, imports, símbolos y tipos; visibilidad privada de paquete para componentes y de clase para miembros.
-- Herencia simple de clases, múltiple de interfaces, clase base primero y raíz Object; métodos virtuales, abstractos y override coherentes.
+- Herencia simple de clases, múltiple de interfaces, clase base primero y raíz Object; métodos virtuales, abstractos y override coherentes; prohibición de derivar de clases sealed.
 - Nombres de constructores, accesibilidad y resolución de sobrecargas; constructor público implícito sin parámetros si no se declaró ninguno; inicialización de la clase base.
 - Uso de this en miembros de instancia (incluidos indexadores) y constructores, nunca en estáticos; base solo en contextos de instancia válidos; retorno válido según contexto.
 - Referencias a funciones y genéricos reificados; tipos de parámetros de foreach y lambdas cuando se omiten; compatibilidad de tipos y conversiones explícitas/implícitas.
@@ -148,4 +162,4 @@ Existen detalles aún por decidir en la especificación semántica y de la bibli
 
 Como parte de la consolidación se han mantenido las restricciones originales: FN_PTR admite una cadena de identificadores como receptor, no una expresión arbitraria (por ejemplo, `this::getName` todavía no está contemplada); esto no impide usar lambdas o llamadas ordinarias. BASE_ACCESS permite leer/invocar miembros base; asignar directamente a un campo con `base.campo = valor` no coincide con EIDENTIFIER_CHAIN. No se consideran conflictos con las funcionalidades expresamente aprobadas, pero son cuestiones opcionales para revisar si el autor desea extenderlas.
 
-Las cuatro cuestiones H1-H4 y las revisiones H5-H6 se comprobaron con 43 casos específicos; en total se superaron 115 comprobaciones. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.
+Las cuatro cuestiones H1-H4 y las revisiones H5-H6 se comprobaron con 43 casos específicos; en total se superaron 125 comprobaciones, incluyendo los diez casos de sealed añadidos tras la decisión 100. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.
