@@ -30,6 +30,7 @@ public class Program {
 - [Gramática EBNF v0.1](specification/grammar.ebnf)
 - [Revisión de coherencia y restricciones contextuales](specification/grammar-validation.md)
 - [Especificación semántica v0.1 (en progreso)](specification/semantics-v0.1.md)
+- [Revisión de coherencia de la etapa 03 y pendientes](specification/coherence-review.md)
 - [Capítulo 1: origen y diseño conceptual (Markdown)](docs/book/MTLang_01_Diseno_conceptual.md)
 - [Capítulo 1 (PDF)](docs/book/MTLang_01_Diseno_conceptual.pdf)
 - [Capítulo 2: gramática formal, edición histórica (Markdown)](docs/book/MTLang_02_Gramatica.md)
@@ -50,7 +51,7 @@ El reconocedor de pruebas no es el parser definitivo. La documentación se irá 
 
 1. Diseño conceptual (completado).
 2. Digitalización, revisión y consolidación de la gramática (completado; capítulo 2 publicado).
-3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–107 aprobadas; decisión 108 pendiente).
+3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–108 aprobadas; consolidación en curso, decisión 109 pendiente).
 4. Lexer, parser y AST.
 5. Análisis semántico, IR y bytecode.
 6. Runtime, VM de pila y garbage collector.

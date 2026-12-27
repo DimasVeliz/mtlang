@@ -2,7 +2,7 @@
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
 **Etapa:** 03, especificación semántica y sistema de tipos  
-**Estado:** checkpoint de trabajo, decisiones 01–107 aprobadas; decisión 108 pendiente; no es una especificación completa ni una implementación.  
+**Estado:** checkpoint de trabajo, decisiones 01–108 aprobadas; consolidación en curso; no es una especificación completa ni una implementación.  
 **Fecha del checkpoint:** 27 de diciembre de 2026.
 
 La gramática formal v0.1 está disponible en [grammar.ebnf](grammar.ebnf). Esta especificación desarrolla su significado sin cambiar silenciosamente la sintaxis. Los ejemplos son ilustrativos: no existe aún compilador, runtime ni biblioteca estándar ejecutable.
@@ -425,7 +425,7 @@ Implementación implícita: los métodos que satisfacen contratos de interfaz ha
 
 ## 51. Acceso a miembros de la clase base
 
-base permite acceder a miembros públicos de la jerarquía base dentro de métodos de instancia y constructores. La invocación mediante base no realiza despacho virtual: ejecuta directamente la implementación correspondiente de la clase base. No permite acceder a miembros privados ni invocar métodos abstractos sin implementación. No es un valor independiente, almacenable o pasable como argumento. Está prohibido en lambdas, al igual que this.
+base permite acceder a implementaciones públicas de métodos de la jerarquía base dentro de métodos de instancia y constructores, con las restricciones de la decisión 108; los campos heredados se acceden mediante this o por nombre no cualificado cuando proceda. La invocación mediante base no realiza despacho virtual: ejecuta directamente la implementación correspondiente de la clase base. No permite acceder a miembros privados ni invocar métodos abstractos sin implementación. No es un valor independiente, almacenable o pasable como argumento. Está prohibido en lambdas, al igual que this.
 
 ```java
 public class Dog : Animal {
@@ -832,6 +832,14 @@ public Function<String> getFunction() {
 
 La restricción de invocación inmediata de 89 sigue aplicando, incluso entre paréntesis. La validez del contexto de this se comprobará semánticamente; las pruebas sintácticas no implementan todavía dicha comprobación.
 
-## Punto de reanudación (decisión 108 pendiente)
+## 108. Uso de base y acceso a campos heredados
 
-**Las decisiones 01–107 están aprobadas.** Última revisión: soporte de this::metodo restringido a métodos de instancia. Continuar con la revisión de coherencia: aclarar la asignación directa a campos heredados mediante base.campo (siguiente asunto propuesto, todavía no aprobado), cuya forma actual no coincide con EIDENTIFIER_CHAIN. Después consolidar el cierre de la etapa 03. No se ha cerrado la etapa ni generado su PDF.
+Decisión aprobada durante la revisión de coherencia. base se reserva para invocar implementaciones de métodos de la clase base (sin despacho virtual, conforme a 51) y para encadenar constructores mediante base::new en la declaración del constructor (53). No se permite leer ni escribir campos mediante base.campo. Los campos públicos heredados se acceden a través de this (o por su nombre simple según 27 y 92), dado que se prohíbe el ocultamiento de campos públicos heredados (49). Los miembros privados de la clase base siguen siendo inaccesibles. Esto es deliberadamente más restrictivo que C#, que sí permite acceso a campos mediante base. No se modifica la EBNF; la prohibición de base.campo como campo se verifica durante el análisis semántico.
+
+## Punto de reanudación (consolidación; decisión 109 pendiente)
+
+**Las decisiones 01–108 están aprobadas.** La revisión de coherencia se inició sin modificar la gramática. Se reprodujeron las 138 pruebas existentes y se realizaron casos adicionales; se detectó una inconsistencia de reconocimiento de return en constructores y dos cuestiones de aclaración, además de una limitación del reconocimiento léxico de slicing en el instrumento de pruebas. Los resultados y propuestas están en [coherence-review.md](coherence-review.md).
+
+Retomar desde **la decisión 109: retorno en constructores**. La opción A propuesta es permitir return; en cualquier posición válida y prohibir devolver valores; la opción B es prohibir return completamente en constructores, incluidos bloques anidados. Ninguna ha sido elegida. No modificar ninguna regla afectada sin la aprobación explícita del autor. Después resolver el tratamiento de mínimos enteros con signo y confirmar el alcance de expresiones de foreach; mejorar la comprobación de slicing sin alterar la sintaxis aprobada.
+
+No se ha cerrado la etapa 03, no se ha generado el PDF del capítulo 3 y no se ha implementado el compilador.
