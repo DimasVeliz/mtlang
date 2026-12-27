@@ -1,7 +1,7 @@
 # MTLang · Revisión de coherencia de la gramática
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
-**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y las revisiones aprobadas en las decisiones 77, 89 y 100.
+**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y las revisiones aprobadas en las decisiones 77, 89, 100 y 107.
 
 ## 1. Alcance y fuentes
 
@@ -20,9 +20,9 @@ No se ha producido todavía el compilador ni el lexer definitivo. Esta revisión
 | Recursividad izquierda directa o indirecta | 0 |
 | Repeticiones de una expresión que acepta la cadena vacía | 0 |
 | Producciones no alcanzables desde UNIT | 3, justificadas |
-| Casos de reconocimiento sintáctico con resultado esperado | 82/82 |
-| Pruebas específicas de desambiguación (H1–H6) | 43/43 |
-| Total de pruebas superadas | 125/125 |
+| Casos de reconocimiento sintáctico con resultado esperado | 88/88 |
+| Pruebas específicas de desambiguación (H1–H7) | 50/50 |
+| Total de pruebas superadas | 138/138 |
 
 Las tres reglas no alcanzables desde UNIT son COMMENT y WHITESPACE (consumidas por el lexer, no por el parser) y ABIN_OP (clasificación auxiliar histórica, sin referencias después de consolidar A_OP). Se mantienen para conservar el acuerdo y documentar el modelo léxico.
 
@@ -50,6 +50,8 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `List::convert<Int,String>()` | Rechazado por H6 |
 | `Math.sqrt(25)` | Aceptado |
 | `Math::sqrt(25)` | Rechazado por H6 |
+| `this::getName` | Aceptado sintácticamente (contexto de instancia requerido) |
+| `this::getName()` | Rechazado por H7 |
 | `List<Int>::convert<String>()` | Rechazado |
 | `List<Int>::new()` | Rechazado |
 | `Counter<Int>.count` | Aceptado |
@@ -70,7 +72,7 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `x+ =5;` | Rechazado |
 | `getPeople()[0]=person;` | Aceptado |
 
-Se comprobaron además las demás variantes del conjunto de 82 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 43 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
+Se comprobaron además las demás variantes del conjunto de 88 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 50 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
 
 Para reproducir ambas comprobaciones desde la raíz: `python3 tests/check_grammar.py`. El script es un instrumento de validación, no el compilador de MTLang.
 
@@ -111,7 +113,7 @@ El autor aprobó reemplazar la sintaxis de constructores y referencias estática
 
 ```ebnf
 CTOR_REF = IDENTIFIER_CHAIN "::" "new" [ RG_SPEC ] ;
-FN_PTR = IDENTIFIER_CHAIN "::" IDENTIFIER [ RG_SPEC ] ;
+FN_PTR = ( IDENTIFIER_CHAIN | "this" ) "::" IDENTIFIER [ RG_SPEC ] ;
 ```
 
 Por ejemplo, List::new<Int>(), List.convert<Int,String>(), List::convert<Int,String>, List::new<Int> y list::convert<String> son reconocibles. Los ejemplos de llamadas directas se han actualizado según H6. Las formas List<Int>::new() y List<Int>::convert<String>() se rechazan. En una invocación de referencia especializada, no se permite una segunda lista de argumentos genéricos; la prioridad de H2 se aplica también a constructores. Las pruebas incluyen genéricos anidados, nombres cualificados, referencias sin invocación, dobles listas inválidas, llamadas ordinarias de instancia y cast/is de tipos genéricos.
@@ -133,6 +135,10 @@ CLASS_DEC = [ VIS_SPEC ] [ "abstract" | "sealed" ] "class" COM_SPEC [ IH_SPEC ] 
 ```
 
 Diez casos sintácticos adicionales verifican las variantes pública/privada/predeterminada, clases genéricas y herencia, la exclusión mutua, el rechazo en interfaces, enums, métodos y como identificador. La EBNF no comprueba si el tipo base es sellado: el analizador semántico futuro deberá rechazar la derivación de cualquier clase sellada, incluidas las procedentes de bibliotecas y especializaciones genéricas, utilizando sus metadatos. No se añade final.
+
+### H7. Referencias de métodos mediante this (decisión 107)
+
+Se incorpora this como receptor adicional de FN_PTR mediante la producción indicada arriba. Solo se permite this::metodo en métodos de instancia, no en estáticos, constructores ni lambdas. El uso ordinario de this en constructores no cambia. El receptor de la función vinculada es el objeto original. Se mantienen los requisitos de visibilidad y la prohibición de invocación inmediata; siguen excluidas expresiones arbitrarias como getPerson()::getName o this.field::getName. Los nuevos casos prueban estas formas sintácticas y la desambiguación; el contexto válido de this se comprobará en el analizador semántico futuro.
 
 ## 4. Casos resueltos mediante reglas de contexto ya aprobadas
 
@@ -160,6 +166,6 @@ No son fallos de una gramática sintáctica que las siguientes restricciones se 
 
 Existen detalles aún por decidir en la especificación semántica y de la biblioteca estándar: la representación física de strings/Char, API concreta de Slice, biblioteca matemática, reflexión, punto de entrada y runtime, entre otros. Muchas reglas semánticas correspondientes ya se encuentran aprobadas en la especificación v0.1 en progreso. No se agregaron nuevas características automáticamente. Tampoco se incorporaron sintaxis no acordadas como switch, do-while, restricciones de genéricos, const/readonly u operadores de bits.
 
-Como parte de la consolidación se han mantenido las restricciones originales: FN_PTR admite una cadena de identificadores como receptor, no una expresión arbitraria (por ejemplo, `this::getName` todavía no está contemplada); esto no impide usar lambdas o llamadas ordinarias. BASE_ACCESS permite leer/invocar miembros base; asignar directamente a un campo con `base.campo = valor` no coincide con EIDENTIFIER_CHAIN. No se consideran conflictos con las funcionalidades expresamente aprobadas, pero son cuestiones opcionales para revisar si el autor desea extenderlas.
+Como parte de la consolidación se han mantenido las restricciones originales: FN_PTR admite una cadena de identificadores o this como receptor (decisión 107), pero no una expresión arbitraria; esto no impide usar lambdas o llamadas ordinarias. BASE_ACCESS permite leer/invocar miembros base; asignar directamente a un campo con `base.campo = valor` no coincide con EIDENTIFIER_CHAIN. El acceso para escritura mediante base.campo se ha dejado expresamente pendiente de aclaración durante la revisión de coherencia.
 
-Las cuatro cuestiones H1-H4 y las revisiones H5-H6 se comprobaron con 43 casos específicos; en total se superaron 125 comprobaciones, incluyendo los diez casos de sealed añadidos tras la decisión 100. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.
+Las cuatro cuestiones H1-H4 y las revisiones H5-H7 se comprobaron con 50 casos específicos; en total se superaron 138 comprobaciones, incluyendo los casos de sealed y this::metodo. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.

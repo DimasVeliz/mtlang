@@ -159,6 +159,12 @@ tests=[
 ('expr','Math::sqrt',1),
 ('expr','person.getName()',1),
 ('expr','person::getName',1),
+('expr','this::getName',1),
+('expr','this::convert<String>',1),
+('unit','package p; class A { public Function<Int> getFunction() { return this::getValue; } }',1),
+('expr','this.field::getName',0),
+('expr','getPerson()::getName',0),
+('expr','this::new()',0),
 ('stmt','Function<Double,Double> fn=Math::sqrt;',1),
 ('stmt','fn(25);',1),
 ('expr','List<Int>::convert<String>()',0),
@@ -342,6 +348,13 @@ targeted=[
  ('stmt','fn(25);',True,'H6'),
  ('stmt','Math::sqrt(25).value=5;',False,'H6'),
  ('expr','Person::new()',True,'H6'),
+ ('expr','this::getName',True,'H7'),
+ ('expr','this::convert<String>',True,'H7'),
+ ('expr','this::getName()',False,'H7'),
+ ('expr','(this::getName)()',False,'H7'),
+ ('expr','this.field::getName',False,'H7'),
+ ('expr','getPerson()::getName',False,'H7'),
+ ('expr','this::new()',False,'H7'),
 ]
 passed=0
 for typ,src,want,tag in targeted:

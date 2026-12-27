@@ -2,7 +2,7 @@
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
 **Etapa:** 03, especificación semántica y sistema de tipos  
-**Estado:** checkpoint de trabajo, decisiones 01–100 aprobadas; decisión 101 pendiente; no es una especificación completa ni una implementación.  
+**Estado:** checkpoint de trabajo, decisiones 01–107 aprobadas; decisión 108 pendiente; no es una especificación completa ni una implementación.  
 **Fecha del checkpoint:** 27 de diciembre de 2026.
 
 La gramática formal v0.1 está disponible en [grammar.ebnf](grammar.ebnf). Esta especificación desarrolla su significado sin cambiar silenciosamente la sintaxis. Los ejemplos son ilustrativos: no existe aún compilador, runtime ni biblioteca estándar ejecutable.
@@ -107,7 +107,7 @@ Char c = Char::cast(66);   // 'B'
 Int::cast('7');            // 55, no 7
 ```
 
-Interpretar un carácter como dígito numérico corresponde a la biblioteca estándar. El orden Unicode de comparación se propuso con el modelo inicial; la decisión final explícita se centró en el mecanismo de conversión. No se añade aritmética de Char.
+Interpretar un carácter como dígito numérico corresponde a la biblioteca estándar. La decisión 102 ratifica la comparación relacional de Char según su valor escalar Unicode. No se añade aritmética de Char.
 
 ## 10. String
 
@@ -182,7 +182,7 @@ Object c = n;
 a.equals(c); // false
 ```
 
-Las reglas específicas de equals/hashCode de NaN y los ceros con signo quedan por concretar para garantizar el contrato de las colecciones, sin alterar la semántica IEEE 754 de ==.
+Las reglas específicas de equals/hashCode de NaN y los ceros con signo se ratificaron en 72, sin alterar la semántica IEEE 754 de ==.
 
 ## 18. Conversiones entre referencias
 
@@ -777,6 +777,61 @@ public sealed class Person {}
 
 Si otra clase declara Person como base, se produce error semántico. La EBNF excluye de manera sintáctica la combinación abstract sealed y el uso de sealed en declaraciones de interfaces, enums o métodos. Los metadatos de tipo conservan el indicador de sellado, necesario para comprobar herencia incluso cuando el tipo proviene de una biblioteca. El acceso a ese indicador puede formar parte de los metadatos inmutables de Type. No se introduce un nuevo modificador para métodos.
 
-## Punto de reanudación (decisión 101 pendiente)
+## 101. Sobrecarga de operadores
 
-**Las decisiones 01–100 están aprobadas; 100 incluye su revisión que incorpora sealed.** Queda por resolver explícitamente la sobrecarga de operadores definida por el usuario (siguiente tema propuesto, todavía no aprobado), las cuestiones menores que surjan de la revisión global y la consolidación de la etapa 03. No se ha cerrado la etapa ni generado su PDF.
+Se aplaza la sobrecarga de operadores definida por el usuario a una futura versión. Se conservan operadores predefinidos sobre tipos compatibles, concatenación de strings, indexadores personalizados, equals y hashCode virtuales e igualdad de identidad mediante == para referencias según 14. No se amplía la gramática para declarar operadores.
+
+## 102. Comparaciones relacionales
+
+Los operadores <, >, <= y >= se permiten para tipos numéricos compatibles y para Char según su valor escalar Unicode. No se permiten para String, Bool, enum u objetos restantes. Se preserva == y != según las reglas aprobadas. El ordenamiento por compareTo u otras operaciones corresponde a la biblioteca estándar. Se comprobó que C# tampoco proporciona operadores relacionales incorporados para strings, por lo que la condición indicada por el autor no modifica esta decisión.
+
+## 103. Paso de parámetros
+
+Todos los parámetros de métodos, constructores y lambdas se pasan por valor. Para tipos por valor se copia el valor; para referencias se copia la referencia, no se realiza copia profunda del objeto. La reasignación de un parámetro no modifica la variable del invocador; la modificación del objeto referenciado sí puede ser visible. No se incorporan ref, out ni in como modificadores de paso de parámetros.
+
+## 104. Sobrecarga con literales de arrays
+
+Cuando se pasa un literal de array no vacío a una invocación sobrecargada, se favorece el tipo predeterminado derivado de sus elementos según 62–63 (por ejemplo, Int[] frente a Long[] para [1,2,3]). Si no existe candidato compatible con el tipo predeterminado, se permite adaptar los elementos literales al tipo de array esperado según las reglas aprobadas; por ejemplo, [1,2,3] para un único candidato Byte[]. Un literal vacío se interpreta según el contexto o genera Object[] sin tipo esperado; entre candidatos Int[] y String[] es ambiguo. En caso de ambigüedad se exige especificar el tipo, por ejemplo mediante una variable de tipo array explícito. No hay conversiones implícitas entre arrays de tipos distintos ya creados.
+
+## 105. Identidad de tipos y unidades de compilación
+
+Cada archivo contiene una clase, interfaz o enum y un paquete obligatorio. El nombre completamente cualificado identifica la declaración; no pueden declararse tipos con el mismo nombre simple en el mismo paquete, incluso si difieren en aridad genérica. Se permiten nombres iguales en paquetes distintos. No se exige que el nombre del archivo coincida con el tipo; organización física y directorios quedan para el compilador. La aridad de clase es así inequívoca en la resolución de argumentos genéricos de 77 y 89.
+
+## 106. Tipos autorreferenciales y mutuamente recursivos
+
+Se admiten campos cuyos tipos referencian la propia clase o clases mutuamente recursivas, incluidos tipos genéricos. Esto permite árboles, listas enlazadas y grafos. Los campos por referencia tienen null como valor predeterminado y no inicializan objetos recursivamente de manera automática. El GC podrá recolectar ciclos inalcanzables. No debe confundirse con herencia circular, que sigue prohibida. El compilador registra las declaraciones de tipos antes de resolver los tipos de sus miembros.
+
+```java
+public class TreeNode<T> {
+    public T value;
+    public TreeNode<T> left;
+    public TreeNode<T> right;
+    public constructor TreeNode(T value) {
+        this.value = value;
+    }
+}
+// En un método:
+TreeNode<Int> root = TreeNode::new<Int>(10);
+root.left = TreeNode::new<Int>(5);
+root.right = TreeNode::new<Int>(20);
+```
+
+## 107. Referencias de métodos mediante this
+
+Admitir this::metodo exclusivamente en métodos de instancia. this designa el objeto receptor de la clase contenedora, nunca un contexto de función independiente. La referencia de función conserva el receptor original conforme a 25. No se permite this::metodo en métodos estáticos, constructores o lambdas. El uso ordinario de this en constructores se mantiene, sujeto a las restricciones de inicialización ya aprobadas. No se admiten expresiones arbitrarias como receptores de FN_PTR; se añade solo this como alternativa a IDENTIFIER_CHAIN.
+
+```ebnf
+FN_PTR = ( IDENTIFIER_CHAIN | "this" ) "::" IDENTIFIER [ RG_SPEC ] ;
+```
+
+```java
+public Function<String> getFunction() {
+    return this::getName;
+}
+```
+
+La restricción de invocación inmediata de 89 sigue aplicando, incluso entre paréntesis. La validez del contexto de this se comprobará semánticamente; las pruebas sintácticas no implementan todavía dicha comprobación.
+
+## Punto de reanudación (decisión 108 pendiente)
+
+**Las decisiones 01–107 están aprobadas.** Última revisión: soporte de this::metodo restringido a métodos de instancia. Continuar con la revisión de coherencia: aclarar la asignación directa a campos heredados mediante base.campo (siguiente asunto propuesto, todavía no aprobado), cuya forma actual no coincide con EIDENTIFIER_CHAIN. Después consolidar el cierre de la etapa 03. No se ha cerrado la etapa ni generado su PDF.

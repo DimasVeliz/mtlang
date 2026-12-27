@@ -132,7 +132,7 @@ BOOL_LIT = "true" | "false" ;
 BLOCK_LIT = "[" [ CPT_STM { "," CPT_STM } ] "]" ;
 ANMS_FUNC = "(" [ PARAMS | ANMS_PARAMS ] ")" LAMBDA_BODY ;
 ANMS_PARAMS = IDENTIFIER { "," IDENTIFIER } ;
-FN_PTR = IDENTIFIER_CHAIN "::" IDENTIFIER [ RG_SPEC ] ;
+FN_PTR = ( IDENTIFIER_CHAIN | "this" ) "::" IDENTIFIER [ RG_SPEC ] ;
 
 (* Los símbolos de texto solo se reconocen en su correspondiente modo léxico.
    Dentro de INTERPOLATION se recupera el modo de expresiones. *)
@@ -180,6 +180,10 @@ ABIN_OP = "+" | "-" | "*" | "/" | "%" ;
    - GENERIC_TYPE_REF como expresión primaria requiere que el próximo token
      sea un punto. Los constructores y FN_PTR tienen sus propias reglas.
    - FN_PTR representa únicamente una referencia a método, no una llamada.
+     this::metodo se permite exclusivamente dentro de métodos de instancia;
+     this conserva el receptor de la clase. Se prohíbe en constructores,
+     métodos estáticos y lambdas (comprobación semántica). El uso ordinario
+     de this en constructores no cambia. No se admiten receptores arbitrarios.
      Se prohíbe la invocación inmediata de FN_PTR, también entre paréntesis;
      se permite invocar un valor de función previamente obtenido, p. ej. fn(x).
      Las llamadas directas a métodos usan punto o nombre simple en contexto.
