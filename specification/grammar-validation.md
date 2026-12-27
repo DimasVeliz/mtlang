@@ -1,7 +1,7 @@
 # MTLang · Revisión de coherencia de la gramática
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
-**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y la revisión de argumentos genéricos aprobada en la decisión 77.
+**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y las revisiones aprobadas en las decisiones 77 y 89.
 
 ## 1. Alcance y fuentes
 
@@ -20,9 +20,9 @@ No se ha producido todavía el compilador ni el lexer definitivo. Esta revisión
 | Recursividad izquierda directa o indirecta | 0 |
 | Repeticiones de una expresión que acepta la cadena vacía | 0 |
 | Producciones no alcanzables desde UNIT | 3, justificadas |
-| Casos de reconocimiento sintáctico con resultado esperado | 66/66 |
-| Pruebas específicas de desambiguación (H1–H5) | 29/29 |
-| Total de pruebas superadas | 95/95 |
+| Casos de reconocimiento sintáctico con resultado esperado | 72/72 |
+| Pruebas específicas de desambiguación (H1–H6) | 43/43 |
+| Total de pruebas superadas | 115/115 |
 
 Las tres reglas no alcanzables desde UNIT son COMMENT y WHITESPACE (consumidas por el lexer, no por el parser) y ABIN_OP (clasificación auxiliar histórica, sin referencias después de consolidar A_OP). Se mantienen para conservar el acuerdo y documentar el modelo léxico.
 
@@ -41,7 +41,11 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `getFunction()(5)` | Aceptado |
 | `Map::new<List<Int>,String>()` | Aceptado |
 | `Converter.convert<String,Int>(5)` | Aceptado |
-| `List::convert<Int,String>()` | Aceptado |
+| `List.convert<Int,String>()` | Aceptado |
+| `List::convert<Int,String>` | Aceptado |
+| `List::convert<Int,String>()` | Rechazado por H6 |
+| `Math.sqrt(25)` | Aceptado |
+| `Math::sqrt(25)` | Rechazado por H6 |
 | `List<Int>::convert<String>()` | Rechazado |
 | `List<Int>::new()` | Rechazado |
 | `Counter<Int>.count` | Aceptado |
@@ -62,7 +66,7 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `x+ =5;` | Rechazado |
 | `getPeople()[0]=person;` | Aceptado |
 
-Se comprobaron además las demás variantes del conjunto de 66 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 29 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
+Se comprobaron además las demás variantes del conjunto de 72 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 43 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
 
 Para reproducir ambas comprobaciones desde la raíz: `python3 tests/check_grammar.py`. El script es un instrumento de validación, no el compilador de MTLang.
 
@@ -83,10 +87,11 @@ La segunda interpretación contradice la regla semántica acordada de que las re
 ### H2. Argumentos genéricos de una referencia a método seguida de una llamada
 
 ```text
-Converter::convert<String,Int>("25")
+Converter::convert<String,Int>
+Converter.convert<String,Int>(25)
 ```
 
-RG_SPEC puede pertenecer a FN_PTR o a INVOCATION. **Decisión aprobada:** si RG_SPEC sigue a una referencia a método o constructor, asignarlo prioritariamente a FN_PTR o CTOR_REF; la invocación posterior no volverá a especificar argumentos de tipo. Esto es consistente con exigir argumentos explícitos al obtener la referencia.
+RG_SPEC se asigna a FN_PTR o CTOR_REF cuando forma parte de una referencia. En la revisión 89 se prohíbe la invocación inmediata de FN_PTR; la llamada directa por punto asigna RG_SPEC a INVOCATION. CTOR_REF conserva la invocación inmediata y no permite una segunda lista de argumentos genéricos.
 
 ### H3. Constructor de array prohibido
 
@@ -105,9 +110,15 @@ CTOR_REF = IDENTIFIER_CHAIN "::" "new" [ RG_SPEC ] ;
 FN_PTR = IDENTIFIER_CHAIN "::" IDENTIFIER [ RG_SPEC ] ;
 ```
 
-Por ejemplo, List::new<Int>(), List::convert<Int,String>(), List::new<Int> y list::convert<String> son reconocibles. Las formas List<Int>::new() y List<Int>::convert<String>() se rechazan. En una invocación de referencia especializada, no se permite una segunda lista de argumentos genéricos; la prioridad de H2 se aplica también a constructores. Las pruebas incluyen genéricos anidados, nombres cualificados, referencias sin invocación, dobles listas inválidas, llamadas ordinarias de instancia y cast/is de tipos genéricos.
+Por ejemplo, List::new<Int>(), List.convert<Int,String>(), List::convert<Int,String>, List::new<Int> y list::convert<String> son reconocibles. Los ejemplos de llamadas directas se han actualizado según H6. Las formas List<Int>::new() y List<Int>::convert<String>() se rechazan. En una invocación de referencia especializada, no se permite una segunda lista de argumentos genéricos; la prioridad de H2 se aplica también a constructores. Las pruebas incluyen genéricos anidados, nombres cualificados, referencias sin invocación, dobles listas inválidas, llamadas ordinarias de instancia y cast/is de tipos genéricos.
 
-La partición entre argumentos de la clase y del método se resuelve semánticamente a partir del receptor, las aridades declaradas y los candidatos; la EBNF no comprueba aridad, sobrecarga ni accesibilidad. Las reglas completas están en la decisión 77 de [semantics-v0.1.md](semantics-v0.1.md). El tipo especializado en una declaración y en campos estáticos mantiene su notación (List<Int> y Counter<Int>.count). Para invocar métodos estáticos de clases genéricas se utiliza la forma unificada con ::; el reconocimiento puramente sintáctico de Tipo<A>.miembro(...) no puede distinguir un método de un campo estático invocable. El filtro semántico futuro hará esa distinción.
+La partición entre argumentos de la clase y del método se resuelve semánticamente a partir del receptor, las aridades declaradas y los candidatos; la EBNF no comprueba aridad, sobrecarga ni accesibilidad. Las reglas completas están en la decisión 77 de [semantics-v0.1.md](semantics-v0.1.md). El tipo especializado en una declaración y en campos estáticos mantiene su notación (List<Int> y Counter<Int>.count). Para invocar métodos estáticos de clases genéricas se utiliza la forma unificada por punto (Tipo.metodo<A,...>()); el reconocimiento puramente sintáctico de Tipo<A>.miembro(...) no puede distinguir un método de un campo estático invocable. El filtro semántico futuro hará esa distinción.
+
+### H6. Separación de llamada por punto y referencia a método (decisión 89)
+
+FN_PTR representa una referencia a método y prohíbe su invocación inmediata, incluso parentizada. Math.sqrt(25), Math::sqrt, List.convert<Int,String>() y List::convert<Int,String> son válidos sintácticamente; Math::sqrt(25), (Math::sqrt)(25), person::getName() y List::convert<Int,String>() se rechazan con el filtro contextual H6. La restricción se comprueba tanto en expresiones como en instrucciones y destinos de asignación. Se permite invocar una función ya obtenida mediante fn(25) y se conservan ::new, base::new, block::new, ::cast e ::is. El slicing mantiene la prioridad acordada frente a ::.
+
+La EBNF general permite reconocer inicialmente FN_PTR y sufijos; igual que en H4, una regla contextual de reconocimiento aplica la prohibición. El reconocedor no es un parser definitivo y las pruebas de aridad, tipos y visibilidad quedan para el análisis semántico futuro.
 
 ## 4. Casos resueltos mediante reglas de contexto ya aprobadas
 
@@ -137,4 +148,4 @@ Existen detalles aún por decidir en la especificación semántica y de la bibli
 
 Como parte de la consolidación se han mantenido las restricciones originales: FN_PTR admite una cadena de identificadores como receptor, no una expresión arbitraria (por ejemplo, `this::getName` todavía no está contemplada); esto no impide usar lambdas o llamadas ordinarias. BASE_ACCESS permite leer/invocar miembros base; asignar directamente a un campo con `base.campo = valor` no coincide con EIDENTIFIER_CHAIN. No se consideran conflictos con las funcionalidades expresamente aprobadas, pero son cuestiones opcionales para revisar si el autor desea extenderlas.
 
-Las cuatro cuestiones H1-H4 y la revisión H5 se comprobaron con 29 casos específicos; en total se superaron 95 comprobaciones. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.
+Las cuatro cuestiones H1-H4 y las revisiones H5-H6 se comprobaron con 43 casos específicos; en total se superaron 115 comprobaciones. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.

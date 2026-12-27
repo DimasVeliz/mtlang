@@ -144,7 +144,13 @@ tests=[
 ('expr','Map::new<List<Int>,String>()',1),
 ('expr','Map<List<Int>,String>::new()',0),
 ('expr','List::new<Int>',1),
-('expr','List::convert<Int,String>()',1),
+('expr','List.convert<Int,String>()',1),
+('expr','Math.sqrt(25)',1),
+('expr','Math::sqrt',1),
+('expr','person.getName()',1),
+('expr','person::getName',1),
+('stmt','Function<Double,Double> fn=Math::sqrt;',1),
+('stmt','fn(25);',1),
 ('expr','List<Int>::convert<String>()',0),
 ('expr','list.convert<String>()',1),
 ('expr','list::convert<String>',1),
@@ -243,14 +249,14 @@ def flat(t):
   if child[0].startswith('@'):yield from flat(child)
   else:yield child
 
-def direct_lambda_invocation(t,seq):
- for n in list(nodes(t,'ECALL_STM'))+list(nodes(t,'CALL_STM')):
+def direct_reference_invocation(t,seq,kind):
+ for n in list(nodes(t,'ECALL_STM'))+list(nodes(t,'CALL_STM'))+list(nodes(t,'EIDENTIFIER_CHAIN')):
   children=list(flat(n))
   if not children or children[0][0]!='PRIMARY' or len(children)<2:continue
   primary=children[0]
   suffix=children[1]
   if not (suffix[0]=='INVOCATION' or suffix[0]=='POSTFIX' and any(nodes(suffix,'INVOCATION'))):continue
-  for lam in nodes(primary,'ANMS_FUNC'):
+  for lam in nodes(primary,kind):
    before=seq[primary[1]:lam[1]]
    after=seq[lam[2]:primary[2]]
    if len(before)==len(after) and all(x=='(' for x in before) and all(x==')' for x in after):return True
@@ -279,21 +285,23 @@ def contextual_filters(trees,seq):
      if len(before)==len(after) and all(x=='(' for x in before) and all(x==')' for x in after):
       if any(nodes(following,'RG_SPEC')) and seq[following[1]]=='<':return True
   return False
- trees=[t for t in trees if not direct_lambda_invocation(t,seq) and not extra_args(t)]
+ trees=[t for t in trees if not direct_reference_invocation(t,seq,'ANMS_FUNC') and not direct_reference_invocation(t,seq,'FN_PTR') and not extra_args(t)]
  return trees
 
 targeted=[
  ('expr','f<Int>(x)',True,'H1'),
  ('expr','Container<Int>.getDefault()',True,'H1'),
  ('expr','Container<Int>',False,'H1'),
- ('expr','Converter::convert<String,Int>(25)',True,'H2'),
+ ('expr','Converter::convert<String,Int>(25)',False,'H2'),
+ ('expr','Converter.convert<String,Int>(25)',True,'H2'),
  ('expr','Converter::convert<String,Int>',True,'H2'),
  ('expr','Int[]::new(10)',False,'H3'),
  ('expr','Map::new<List<Int>,String>()',True,'H3'),
  ('expr','Map<List<Int>,String>::new()',False,'H5'),
  ('expr','List::new<Int>',True,'H5'),
  ('expr','List::new<Int>()',True,'H5'),
- ('expr','List::convert<Int,String>()',True,'H5'),
+ ('expr','List.convert<Int,String>()',True,'H5'),
+ ('expr','List::convert<Int,String>()',False,'H6'),
  ('expr','List::convert<Int,String>',True,'H5'),
  ('expr','List<Int>::convert<String>()',False,'H5'),
  ('expr','List::new<Int><String>()',False,'H5'),
@@ -312,6 +320,18 @@ targeted=[
  ('stmt','numbers.map((x)->x+1);',True,'H4'),
  ('expr','((Int x)->x+1)(5)',False,'H4'),
  ('expr','getFunction()(5)',True,'H4'),
+ ('expr','Math.sqrt(25)',True,'H6'),
+ ('expr','Math::sqrt',True,'H6'),
+ ('expr','Math::sqrt(25)',False,'H6'),
+ ('stmt','Math::sqrt(25);',False,'H6'),
+ ('expr','(Math::sqrt)(25)',False,'H6'),
+ ('expr','person.getName()',True,'H6'),
+ ('expr','person::getName',True,'H6'),
+ ('expr','person::getName()',False,'H6'),
+ ('stmt','Function<Double,Double> fn=Math::sqrt;',True,'H6'),
+ ('stmt','fn(25);',True,'H6'),
+ ('stmt','Math::sqrt(25).value=5;',False,'H6'),
+ ('expr','Person::new()',True,'H6'),
 ]
 passed=0
 for typ,src,want,tag in targeted:

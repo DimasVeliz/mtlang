@@ -2,7 +2,7 @@
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
 **Etapa:** 03, especificación semántica y sistema de tipos  
-**Estado:** checkpoint de trabajo, decisiones 01–77 aprobadas; decisión 78 pendiente; no es una especificación completa ni una implementación.  
+**Estado:** checkpoint de trabajo, decisiones 01–89 aprobadas; decisión 90 pendiente; no es una especificación completa ni una implementación.  
 **Fecha del checkpoint:** 27 de diciembre de 2026.
 
 La gramática formal v0.1 está disponible en [grammar.ebnf](grammar.ebnf). Esta especificación desarrolla su significado sin cambiar silenciosamente la sintaxis. Los ejemplos son ilustrativos: no existe aún compilador, runtime ni biblioteca estándar ejecutable.
@@ -328,7 +328,7 @@ Todo archivo pertenece obligatoriamente a un paquete. Para nombres simples de ti
 
 ## 39. Tipos fundamentales predefinidos
 
-Están disponibles sin importación explícita: Byte, Short, Int, Long, Float, Double, Bool, Char, Object, String, Exception, Function y Action (Slice se añadió posteriormente en 68). No pueden redefinirse como clases, interfaces, enumeraciones ni parámetros genéricos; la restricción se comprueba semánticamente sin cambiar la gramática. Los demás tipos de la biblioteca estándar necesitan importaciones para su uso por nombre simple (salvo las reglas normales de paquete actual y nombre cualificado).
+Están disponibles sin importación explícita: Byte, Short, Int, Long, Float, Double, Bool, Char, Object, String, Exception, Function y Action (Slice y Type se añadieron posteriormente en 68 y 83). No pueden redefinirse como clases, interfaces, enumeraciones ni parámetros genéricos; la restricción se comprueba semánticamente sin cambiar la gramática. Los demás tipos de la biblioteca estándar necesitan importaciones para su uso por nombre simple (salvo las reglas normales de paquete actual y nombre cualificado).
 
 ## 40. Ámbito de parámetros genéricos
 
@@ -583,26 +583,130 @@ Se utiliza throw e; conservando la identidad del objeto y la traza correspondien
 
 ## 77. Revisión sintáctica: argumentos genéricos después de ::new o del método
 
-Decisión aprobada al final de la revisión de excepciones. Sustituye la notación anterior de constructores y referencias estáticas de clases genéricas. La lista de argumentos genéricos se escribe una sola vez después de new o del identificador del método:
+Decisión aprobada al final de la revisión de excepciones. Sustituye la notación anterior de constructores y referencias estáticas de clases genéricas. Los ejemplos de llamadas directas se han actualizado a la corrección aprobada en 89. La lista de argumentos genéricos se escribe una sola vez después de new o del identificador del método:
 
 ```java
 List<Int> numbers = List::new<Int>();
 Dictionary<String, Int> ages = Dictionary::new<String, Int>();
 Function<List<Int>> factory = List::new<Int>;
-List::create<Int>();
-List::convert<Int, String>();
+List.create<Int>();
+List.convert<Int, String>();
 numbers.convert<String>();
 numbers::convert<String>;
 ```
 
 Regla de interpretación: si el receptor designa una clase genérica de aridad N, los primeros N argumentos especializan la clase y los restantes se aplican al método; para constructor deben ser exactamente los de la clase. Si el receptor es una instancia, sus argumentos de clase ya están determinados y la lista especializa exclusivamente el método. En una clase no genérica la lista corresponde al método. La separación se valida según las declaraciones candidatas, su aridad y compatibilidad: si no existe resolución única, error de compilación. No se infieren argumentos genéricos ni se repiten en una invocación de una referencia ya especializada. Los constructores no declaran parámetros genéricos propios.
 
-Se retiran List<Int>::new() y List<Int>::convert<String>(). Las declaraciones y tipos siguen utilizando List<Int>; el acceso a campos estáticos de una especialización conserva Counter<Int>.count. La forma Tipo<A>.metodo(...) no es la nueva notación de un método estático de clase genérica; el análisis semántico distingue ese uso de un campo estático invocable. Siguen intactos block::new(...), base::new(...), Tipo<A>::cast(...) y Tipo<A>::is(...). Las referencias de instancia ordinarias y las llamadas por punto no requieren repetir los argumentos de clase.
+Se retiran List<Int>::new() y List<Int>::convert<String>(). Las declaraciones y tipos siguen utilizando List<Int>; el acceso a campos estáticos de una especialización conserva Counter<Int>.count. Las llamadas directas estáticas siguen la notación Tipo.metodo<A,...>() y las referencias Tipo::metodo<A,...> sin invocación inmediata, según la corrección aprobada en 89. La forma Tipo<A>.metodo(...) no es la nueva notación de un método estático de clase genérica; el análisis semántico distingue ese uso de un campo estático invocable. Siguen intactos block::new(...), base::new(...), Tipo<A>::cast(...) y Tipo<A>::is(...). Las referencias de instancia ordinarias y las llamadas por punto no requieren repetir los argumentos de clase.
 
 La EBNF y sus restricciones de desambiguación se revisaron sin alterar las declaraciones de tipos ni el resto de producciones. La sintaxis del capítulo 2 publicado corresponde a la revisión histórica previa; consultar la gramática vigente y su nota de revisión.
 
-## Punto de reanudación (decisión 78 pendiente)
+## 78. Break y continue
 
-**Las decisiones 01–77 están aprobadas.** Proseguir con la semántica pendiente: control de flujo de break/continue y ámbitos de bucles (siguiente tema propuesto, todavía no aprobado), reflexión y metadatos, punto de entrada, semántica de ejecución y revisión global de coherencia. Mantener aplazados los detalles de bibliotecas y runtime aún no definidos.
+break termina el bucle más interno; continue pasa a su siguiente iteración. En for, continue ejecuta la actualización antes de evaluar nuevamente la condición. Su uso fuera de bucles produce error de compilación. No hay etiquetas para controlar bucles externos. Se respetan las reglas de finally de 75.
 
-Las propuestas de bloques heterogéneos y tensores no se incorporan. No se ha cerrado la etapa 03 ni generado el PDF del capítulo 3.
+## 79. Ámbito y mutabilidad de variables de iteración
+
+Las variables declaradas en for pertenecen exclusivamente al ámbito del bucle. La variable de foreach pertenece al bucle y no puede reasignarse ni modificarse mediante asignación compuesta. Si es una referencia, el objeto referenciado sí puede modificarse conforme a las reglas normales de acceso. No se incorpora readonly para ello.
+
+## 80. Orden de evaluación
+
+Orden determinista de izquierda a derecha respetando la precedencia: operandos, argumentos de métodos y constructores, elementos de literales de array y expresiones interpoladas. Se evalúa el receptor antes que los argumentos y el destino de una asignación antes de su lado derecho (conservando la evaluación única de destinos en asignaciones compuestas). && y || mantienen cortocircuito y el ternario evalúa solo su rama seleccionada. Una excepción impide evaluaciones posteriores.
+
+## 81. Tipo del operador ternario
+
+La condición debe ser Bool y ambas ramas deben producir un valor. El resultado se determina estáticamente con las reglas de tipo común de 63, incluidas conversiones implícitas y boxing cuando corresponda. Solo se evalúa la rama elegida.
+
+## 82. Alcance de la reflexión
+
+El objetivo original del autor es posibilitar serialización y deserialización genéricas a JSON. Se aprueba inspección de metadatos de tipos y miembros, lectura y modificación comprobada de campos públicos, instanciación mediante constructores públicos y consulta de argumentos genéricos reificados. Se respetan las restricciones de visibilidad y no se permiten acceso arbitrario a privados, invocación dinámica general de métodos ni modificación de clases. Los tipos con requisitos especiales, campos privados o contratos de colecciones podrán requerir serializadores/adaptadores personalizados; el diseño de Json pertenece a la biblioteca estándar.
+
+```java
+String json = Json.serialize<Person>(person);
+Person p = Json.deserialize<Person>(json);
+List<Person> people = Json.deserialize<List<Person>>(json);
+```
+
+Nombres ilustrativos de API, no implementados.
+
+## 83. Descriptor Type
+
+Type es un tipo predefinido por referencia e inmutable; cada tipo concreto tiene un único descriptor. No puede instanciarse directamente ni modificarse por el usuario. Type.of<T>() obtiene el descriptor del tipo explícito; getType() obtiene el tipo real del receptor y es un método fundamental de Object no sobrescribible. null como receptor produce NullReferenceException. Se pueden consultar primitivos, interfaces, enums, arrays y tipos genéricos concretos, cuyos argumentos se conservan (List<Int> y List<String> son distintos). No se incorpora typeof. Se amplía la API fundamental de Object de 15 con getType().
+
+```java
+Type declared = Type.of<Person>();
+Person person = Student::new();
+Type actual = person.getType(); // Student
+```
+
+## 84. Metadatos de tipos
+
+Metadatos inmutables disponibles en el binario: nombre, paquete, categoría, clase base, interfaces, argumentos genéricos, tipo de elemento de array, miembros públicos (campos, métodos y constructores) y si es abstracto. No se requiere acceder al código fuente durante la ejecución. La API solo expone miembros públicos. Los nombres definitivos de las operaciones quedan para la biblioteca estándar.
+
+## 85. Lectura, escritura y rutas de campos
+
+Los descriptores de campos (FieldInfo, nombre provisional) permiten leer y escribir campos públicos de instancia. El receptor debe ser compatible con el tipo correspondiente. La lectura devuelve Object con boxing si corresponde; la escritura se comprueba en ejecución, con unboxing exacto, sin conversiones numéricas automáticas ni null para campos por valor. Los campos estáticos se pueden inspeccionar mediante metadatos, pero no se modifican por reflexión inicialmente.
+
+Se permite una ruta como personalData.age en getField: el punto separa segmentos, todos públicos, y cada segmento se resuelve utilizando el tipo declarado del anterior. Si no existe un campo, MissingFieldException; si una referencia intermedia es null durante la lectura/escritura, NullReferenceException. No se instancian automáticamente objetos intermedios. El receptor inicial de get/set es el objeto raíz de la ruta.
+
+```java
+FieldInfo field = p.getType().getField("personalData.age");
+field.set(p, 15);
+Int age = Int::cast(field.get(p));
+```
+
+## 86. Instanciación reflectiva
+
+Un descriptor Type puede instanciar objetos mediante constructores públicos, seleccionando por los tipos reales de los argumentos, unboxing exacto y compatibilidad de referencias, sin conversiones numéricas automáticas. Si no hay constructor compatible, MissingConstructorException; si hay varios igualmente compatibles, excepción de ambigüedad (nombre por concretar). No se instancian clases abstractas ni interfaces. Se mantienen las reglas habituales de inicialización de objetos y clases.
+
+```java
+Type type = Type.of<Person>();
+Object obj = type.createInstance(["Mateo", 15]);
+Person p = Person::cast(obj);
+```
+
+## 87. Arrays mediante reflexión
+
+Se permite crear arrays a partir de Type, especificando todas sus dimensiones; consultar longitud y leer o modificar elementos mediante API reflectiva. Se mantienen comprobaciones de tipos, índices, dimensiones, boxing/unboxing, invariancia, tamaño fijo y valores predeterminados de arrays convencionales, sin conversiones numéricas automáticas.
+
+```java
+Type type = Type.of<Int[]>();
+Object array = type.createArray([3]);
+type.setElement(array, 0, 10);
+Int[] numbers = Int[]::cast(array);
+```
+
+Nombres de API provisionales.
+
+## 88. Reflexión sobre genéricos
+
+Se pueden inspeccionar e instanciar tipos genéricos completamente especializados y consultar sus argumentos reificados. No se permite Type.of<List>() sin argumentos ni crear nuevas especializaciones dinámicamente proporcionando objetos Type. No se incorpora MakeGenericType; la deserialización de List<Person> usa el tipo completo ya disponible.
+
+## 89. Corrección de la distinción entre llamada y referencia a método
+
+El autor ratifica que la notación de punto invoca los métodos, estáticos o de instancia, y :: se reserva para obtener referencias a métodos, no para invocarlos inmediatamente. Se corrige la propuesta inicial de 89 y el uso de :: para llamadas directas descrito en revisiones anteriores, preservando la unificación de argumentos genéricos de 77.
+
+| Operación | Sintaxis vigente |
+|---|---|
+| Llamada estática | Math.sqrt(25) |
+| Referencia estática | Math::sqrt |
+| Llamada estática genérica | List.convert<Int,String>() |
+| Referencia estática genérica | List::convert<Int,String> |
+| Llamada de instancia | person.getName() |
+| Referencia de instancia | person::getName |
+| Constructor genérico | List::new<Int>() |
+| Referencia a constructor | List::new<Int> |
+| Campo estático de especialización | Counter<Int>.count |
+
+Se prohíbe Math::sqrt(25) y person::getName() y, coherentemente con no realizar invocación inmediata de una referencia a método recién obtenida, su variante parentizada (Math::sqrt)(25). Se invoca el valor de función obtenido, por ejemplo:
+
+```java
+Function<Double, Double> fn = Math::sqrt;
+Double result = fn(25);
+```
+
+Se mantienen como excepciones las construcciones de instanciación ::new (incluidos block::new y base::new), ::cast y ::is. Se conservan las referencias a constructores y su invocación directa. El operador de slicing :: interpretado como separadores en el índice no se modifica. Los argumentos genéricos se escriben una sola vez después del método (o new), con la partición de 77. La gramática conserva FN_PTR como referencia y aplica una restricción contextual de reconocimiento que impide su invocación inmediata, incluidas las instrucciones y destinos de asignación. La resolución estática de nombres distingue campos estáticos invocables de métodos (no se confunde aceptación sintáctica con validez semántica).
+
+## Punto de reanudación (decisión 90 pendiente)
+
+**Las decisiones 01–89 están aprobadas.** Continuar con la resolución semántica del acceso a miembros estáticos y de instancia (validación de receptores, nombres no cualificados y ambigüedades), que aún debe plantearse al autor sin presuponer reglas no confirmadas. Quedan el punto de entrada, semántica de ejecución y revisión global de coherencia. No se ha cerrado la etapa 03 ni generado su PDF.

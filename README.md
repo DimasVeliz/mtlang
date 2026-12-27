@@ -4,7 +4,7 @@ Un lenguaje de programación de tipado estático y fuerte, diseñado por **Dimas
 
 ## Estado actual
 
-La gramática v0.1 se consolidó a partir de los manuscritos originales y 72 pasos de revisión; después se revisó la sintaxis genérica en la decisión 77. Se superaron 66 pruebas de reconocimiento y 29 pruebas de desambiguación (95 en total). No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
+La gramática v0.1 se consolidó a partir de los manuscritos originales y 72 pasos de revisión; después se revisó la sintaxis genérica y la distinción entre llamada y referencia en las decisiones 77 y 89. Se superaron 72 pruebas de reconocimiento y 43 pruebas de desambiguación (115 en total). No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
 
 ### Características acordadas
 
@@ -13,7 +13,7 @@ La gramática v0.1 se consolidó a partir de los manuscritos originales y 72 pas
 - Arrays de tamaño fijo, slicing de lectura inspirado en Python e indexadores personalizados.
 - Tipado estático, sin inferencia general en declaraciones; tipado contextual de parámetros de lambdas y foreach, adaptación de literales numéricos y tipado de literales de arrays.
 - Excepciones no comprobadas, strings inmutables y manejo automático de memoria previsto.
-- Instanciación con `Person::new(...)` y `List::new<Int>()`; métodos estáticos genéricos con `List::convert<Int,String>()`; arrays con `block::new(...)`; conversiones explícitas mediante `Tipo::cast(...)`.
+- Instanciación con `Person::new(...)` y `List::new<Int>()`; métodos estáticos genéricos con `List.convert<Int,String>()`, referencias a métodos con `List::convert<Int,String>`; arrays con `block::new(...)`; conversiones explícitas mediante `Tipo::cast(...)`.
 
 Ejemplo meramente ilustrativo de sintaxis (no ejecutable aún):
 
@@ -50,7 +50,7 @@ El reconocedor de pruebas no es el parser definitivo. La documentación se irá 
 
 1. Diseño conceptual (completado).
 2. Digitalización, revisión y consolidación de la gramática (completado; capítulo 2 publicado).
-3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–77 aprobadas; decisión 78 pendiente).
+3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–89 aprobadas; decisión 90 pendiente).
 4. Lexer, parser y AST.
 5. Análisis semántico, IR y bytecode.
 6. Runtime, VM de pila y garbage collector.
