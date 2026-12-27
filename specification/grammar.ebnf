@@ -1,4 +1,4 @@
-(* MTLang — Gramática consolidada v0.1, consolidada tras las correcciones aprobadas.
+(* MTLang — Gramática consolidada v0.1, revisada el 27 de diciembre de 2026.
    Autor del lenguaje: Dimas de Jesús Veliz Blanco.
    Fuente: manuscritos originales y 72 pasos de revisión conjunta.
    Notación: = define; | alterna; ( ) agrupa; [ ] indica 0 o 1;
@@ -118,7 +118,7 @@ INARGS = CPT_STM | SLICE ;
 SLICE = [ CPT_STM ] COLON [ CPT_STM ] [ COLON [ CPT_STM ] ] ;
 ARGS = CPT_STM { "," CPT_STM } ;
 
-CTOR_REF = IDENTIFIER_CHAIN [ RG_SPEC ] "::" "new" ;
+CTOR_REF = IDENTIFIER_CHAIN "::" "new" [ RG_SPEC ] ;
 ARRAY_NEW = "block" "::" "new" "(" CPT_STM { "," CPT_STM } ")" ;
 CAST_EXPR = TYPE "::" "cast" "(" CPT_STM ")" ;
 TYPE_CHECK = TYPE "::" "is" "(" CPT_STM ")" ;
@@ -132,7 +132,7 @@ BOOL_LIT = "true" | "false" ;
 BLOCK_LIT = "[" [ CPT_STM { "," CPT_STM } ] "]" ;
 ANMS_FUNC = "(" [ PARAMS | ANMS_PARAMS ] ")" LAMBDA_BODY ;
 ANMS_PARAMS = IDENTIFIER { "," IDENTIFIER } ;
-FN_PTR = IDENTIFIER_CHAIN [ RG_SPEC ] "::" IDENTIFIER [ RG_SPEC ] ;
+FN_PTR = IDENTIFIER_CHAIN "::" IDENTIFIER [ RG_SPEC ] ;
 
 (* Los símbolos de texto solo se reconocen en su correspondiente modo léxico.
    Dentro de INTERPOLATION se recupera el modo de expresiones. *)
@@ -176,8 +176,16 @@ ABIN_OP = "+" | "-" | "*" | "/" | "%" ;
 (* 9. Restricciones de reconocimiento aprobadas (fuera de EBNF pura):
    - GENERIC_TYPE_REF como expresión primaria requiere que el próximo token
      sea un punto. Los constructores y FN_PTR tienen sus propias reglas.
-   - Si RG_SPEC tras FN_PTR puede pertenecer a la referencia o a INVOCATION,
-     se asigna a FN_PTR. Los métodos genéricos exigen tipos explícitos.
+   - Si RG_SPEC tras FN_PTR o CTOR_REF puede pertenecer a la referencia o a
+     INVOCATION, se asigna a la referencia. Una invocación de esa referencia
+     no admite otra lista de argumentos genéricos.
+   - En Tipo::new<A,...> la lista especializa la clase; en Tipo::metodo<A,...>
+     los primeros argumentos especializan la clase y los restantes el método.
+     Para receptor::metodo<A,...>, solo especializa el método. La separación,
+     aridad y resolución del receptor se comprueban semánticamente.
+   - No se admite Tipo<A>::new ni Tipo<A>::metodo. Tipo<A>.campo sigue
+     disponible para campos estáticos; métodos estáticos de clases genéricas
+     usan Tipo::metodo<A,...>. TYPE en cast/is no cambia.
    - El cuerpo de ANMS_FUNC abarca la expresión completa hasta el
      delimitador del contexto. Se admite pasar lambdas como argumentos;
      EOS termina la instrucción y no la lambda como expresión.

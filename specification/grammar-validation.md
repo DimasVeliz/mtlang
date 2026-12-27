@@ -1,7 +1,7 @@
 # MTLang · Revisión de coherencia de la gramática
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
-**Estado:** gramática v0.1 consolidada, con las cuatro correcciones aprobadas por el autor.
+**Estado:** gramática v0.1 revisada el 27 de diciembre de 2026, con las cuatro correcciones originales y la revisión de argumentos genéricos aprobada en la decisión 77.
 
 ## 1. Alcance y fuentes
 
@@ -20,9 +20,9 @@ No se ha producido todavía el compilador ni el lexer definitivo. Esta revisión
 | Recursividad izquierda directa o indirecta | 0 |
 | Repeticiones de una expresión que acepta la cadena vacía | 0 |
 | Producciones no alcanzables desde UNIT | 3, justificadas |
-| Casos de reconocimiento sintáctico con resultado esperado | 56/56 |
-| Pruebas específicas de las cuatro correcciones | 14/14 |
-| Total de pruebas superadas | 70/70 |
+| Casos de reconocimiento sintáctico con resultado esperado | 66/66 |
+| Pruebas específicas de desambiguación (H1–H5) | 29/29 |
+| Total de pruebas superadas | 95/95 |
 
 Las tres reglas no alcanzables desde UNIT son COMMENT y WHITESPACE (consumidas por el lexer, no por el parser) y ABIN_OP (clasificación auxiliar histórica, sin referencias después de consolidar A_OP). Se mantienen para conservar el acuerdo y documentar el modelo léxico.
 
@@ -39,8 +39,12 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `package p; enum E {}` | Rechazado: enum no vacío |
 | `public abstract Int f();` dentro de una clase abstracta | Aceptado |
 | `getFunction()(5)` | Aceptado |
-| `Map<List<Int>,String>::new()` | Aceptado |
+| `Map::new<List<Int>,String>()` | Aceptado |
 | `Converter.convert<String,Int>(5)` | Aceptado |
+| `List::convert<Int,String>()` | Aceptado |
+| `List<Int>::convert<String>()` | Rechazado |
+| `List<Int>::new()` | Rechazado |
+| `Counter<Int>.count` | Aceptado |
 | `block::new(3,5)` | Aceptado |
 | `new Person()` | Rechazado |
 | `a < b < c` | Rechazado |
@@ -58,7 +62,7 @@ Método: se parseó la notación EBNF, se construyó su grafo de referencias y s
 | `x+ =5;` | Rechazado |
 | `getPeople()[0]=person;` | Aceptado |
 
-Se comprobaron otras 31 variantes. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 14 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
+Se comprobaron además las demás variantes del conjunto de 66 casos. Las pruebas de slicing incluyeron las dos segmentaciones de `a[start::step]`; ambas son reconocibles, como se esperaba antes de aplicar la prioridad acordada. El reconocedor general no genera un AST ni valida los tipos. Para las 29 pruebas específicas se reconstruyeron derivaciones y se aplicaron las prioridades acordadas.
 
 Para reproducir ambas comprobaciones desde la raíz: `python3 tests/check_grammar.py`. El script es un instrumento de validación, no el compilador de MTLang.
 
@@ -74,7 +78,7 @@ La gramática EBNF sin aplicar la política contextual admite dos derivaciones:
 - PRIMARY = IDENTIFIER (`f`) y POSTFIX = INVOCATION con argumentos genéricos.
 - PRIMARY = GENERIC_TYPE_REF (`f<Int>`) y POSTFIX = INVOCATION sin argumentos genéricos.
 
-La segunda interpretación contradice la regla semántica acordada de que las referencias a tipos genéricos solo se utilizan para acceder a miembros estáticos. **Decisión aprobada:** reconocer GENERIC_TYPE_REF como expresión primaria únicamente si el siguiente token es un punto. Mantiene `Container<Int>.getDefault()` y elimina este conflicto, sin cambiar la sintaxis visible aprobada.
+La segunda interpretación contradice la regla semántica acordada de que las referencias a tipos genéricos solo se utilizan para acceder a miembros estáticos. **Decisión aprobada:** reconocer GENERIC_TYPE_REF como expresión primaria únicamente si el siguiente token es un punto. Mantiene el acceso a campos estáticos como `Container<Int>.count` y elimina este conflicto. Una invocación por punto sobre un tipo genérico sigue siendo reconocible sintácticamente (por ejemplo, un campo estático de tipo función); si el miembro resulta ser un método estático, se aplica la nueva notación de H5 durante la resolución semántica.
 
 ### H2. Argumentos genéricos de una referencia a método seguida de una llamada
 
@@ -82,15 +86,28 @@ La segunda interpretación contradice la regla semántica acordada de que las re
 Converter::convert<String,Int>("25")
 ```
 
-RG_SPEC puede pertenecer a FN_PTR o a INVOCATION. **Decisión aprobada:** si RG_SPEC sigue a una referencia a método, asignarlo prioritariamente a FN_PTR; la invocación posterior no volverá a especificar argumentos de tipo. Esto es consistente con exigir argumentos explícitos al obtener la referencia.
+RG_SPEC puede pertenecer a FN_PTR o a INVOCATION. **Decisión aprobada:** si RG_SPEC sigue a una referencia a método o constructor, asignarlo prioritariamente a FN_PTR o CTOR_REF; la invocación posterior no volverá a especificar argumentos de tipo. Esto es consistente con exigir argumentos explícitos al obtener la referencia.
 
 ### H3. Constructor de array prohibido
 
-CTOR_REF utiliza TYPE, que incluye ARRAY_SPEC; por tanto, el reconocimiento sintáctico admite `Int[]::new(10)`, aunque el autor rechazó explícitamente esa sintaxis. **Decisión aprobada:** limitar CTOR_REF a un tipo no array mediante IDENTIFIER_CHAIN [ RG_SPEC ]; la creación de arrays seguirá ocurriendo exclusivamente mediante `block::new(...)` con tipo contextual y todas las dimensiones especificadas. Se modificó CTOR_REF en la EBNF consolidada: la sintaxis con TYPE array queda excluida.
+En una versión anterior CTOR_REF utilizaba TYPE, que incluye ARRAY_SPEC; por tanto, el reconocimiento sintáctico admitía `Int[]::new(10)`, aunque el autor rechazó explícitamente esa sintaxis. **Decisión aprobada:** limitar CTOR_REF a un tipo no array mediante IDENTIFIER_CHAIN; la lista RG_SPEC, de existir, ahora sigue a new (H5); la creación de arrays seguirá ocurriendo exclusivamente mediante `block::new(...)` con tipo contextual y todas las dimensiones especificadas. Se modificó CTOR_REF en la EBNF consolidada: la sintaxis con TYPE array queda excluida.
 
 ### H4. Alcance de las lambdas
 
 La gramática EBNF pura puede ofrecer dos agrupaciones para `(x) -> x+1` (sumar dentro o fuera del cuerpo). Se propuso abarcar la expresión completa del contexto; el autor confirmó que el cuerpo incluye toda la expresión y rechazó la declaración e invocación inmediata. También aprobó las lambdas como argumentos: el punto y coma termina la instrucción, no la expresión lambda. **Decisión aprobada:** el cuerpo se extiende hasta el delimitador del contexto con la precedencia habitual; se prohíbe la invocación directa de una lambda recién declarada, incluso entre paréntesis. Se mantiene `getFunction()(5)`.
+
+### H5. Argumentos genéricos unificados después de la operación (decisión 77)
+
+El autor aprobó reemplazar la sintaxis de constructores y referencias estáticas de clases genéricas por una sola lista de argumentos detrás de new o del identificador del método:
+
+```ebnf
+CTOR_REF = IDENTIFIER_CHAIN "::" "new" [ RG_SPEC ] ;
+FN_PTR = IDENTIFIER_CHAIN "::" IDENTIFIER [ RG_SPEC ] ;
+```
+
+Por ejemplo, List::new<Int>(), List::convert<Int,String>(), List::new<Int> y list::convert<String> son reconocibles. Las formas List<Int>::new() y List<Int>::convert<String>() se rechazan. En una invocación de referencia especializada, no se permite una segunda lista de argumentos genéricos; la prioridad de H2 se aplica también a constructores. Las pruebas incluyen genéricos anidados, nombres cualificados, referencias sin invocación, dobles listas inválidas, llamadas ordinarias de instancia y cast/is de tipos genéricos.
+
+La partición entre argumentos de la clase y del método se resuelve semánticamente a partir del receptor, las aridades declaradas y los candidatos; la EBNF no comprueba aridad, sobrecarga ni accesibilidad. Las reglas completas están en la decisión 77 de [semantics-v0.1.md](semantics-v0.1.md). El tipo especializado en una declaración y en campos estáticos mantiene su notación (List<Int> y Counter<Int>.count). Para invocar métodos estáticos de clases genéricas se utiliza la forma unificada con ::; el reconocimiento puramente sintáctico de Tipo<A>.miembro(...) no puede distinguir un método de un campo estático invocable. El filtro semántico futuro hará esa distinción.
 
 ## 4. Casos resueltos mediante reglas de contexto ya aprobadas
 
@@ -116,8 +133,8 @@ No son fallos de una gramática sintáctica que las siguientes restricciones se 
 
 ## 6. Límites y próximos pasos
 
-Existen detalles aún por decidir en la especificación semántica y de la biblioteca estándar: tipos por valor exactos, reglas de conversión y desbordamiento, representación de strings/Char, el contrato de Slice, iterables, reflexión, captura de variables de lambdas, biblioteca matemática, punto de entrada, entre otros. No se agregaron nuevas características automáticamente. Tampoco se incorporaron sintaxis no acordadas como switch, do-while, restricciones de genéricos, const/readonly u operadores de bits.
+Existen detalles aún por decidir en la especificación semántica y de la biblioteca estándar: la representación física de strings/Char, API concreta de Slice, biblioteca matemática, reflexión, punto de entrada y runtime, entre otros. Muchas reglas semánticas correspondientes ya se encuentran aprobadas en la especificación v0.1 en progreso. No se agregaron nuevas características automáticamente. Tampoco se incorporaron sintaxis no acordadas como switch, do-while, restricciones de genéricos, const/readonly u operadores de bits.
 
 Como parte de la consolidación se han mantenido las restricciones originales: FN_PTR admite una cadena de identificadores como receptor, no una expresión arbitraria (por ejemplo, `this::getName` todavía no está contemplada); esto no impide usar lambdas o llamadas ordinarias. BASE_ACCESS permite leer/invocar miembros base; asignar directamente a un campo con `base.campo = valor` no coincide con EIDENTIFIER_CHAIN. No se consideran conflictos con las funcionalidades expresamente aprobadas, pero son cuestiones opcionales para revisar si el autor desea extenderlas.
 
-Las cuatro cuestiones H1-H4 se resolvieron y comprobaron con 14 casos adicionales. La EBNF y sus restricciones contextuales son la base acordada de la etapa 02. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor.
+Las cuatro cuestiones H1-H4 y la revisión H5 se comprobaron con 29 casos específicos; en total se superaron 95 comprobaciones. La EBNF revisada y sus restricciones contextuales constituyen la gramática vigente. La comprobación no demuestra ausencia universal de ambigüedad ni sustituye al futuro lexer/parser. El capítulo 2, que reproduce la gramática completa, está disponible en [PDF](../docs/book/MTLang_02_Gramatica.pdf) y [Markdown](../docs/book/MTLang_02_Gramatica.md), tras la aprobación del autor; corresponde a la revisión histórica previa al cambio de sintaxis genérica. Véase la [nota de revisión del capítulo 2](../docs/book/MTLang_02_Errata_genericos.md) para el cambio posterior.

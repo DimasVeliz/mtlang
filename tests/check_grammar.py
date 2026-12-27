@@ -141,7 +141,17 @@ tests=[
 ('unit','package p; class A { public Int f(Int a) -> a+1; }',1),
 ('unit','package p; abstract class A { public abstract Int f(); }',1),
 ('unit','package p; class A { public indexer Int[Int i] { get { return i; } set(value) { this.x = value; } } }',1),
-('expr','Map<List<Int>,String>::new()',1),
+('expr','Map::new<List<Int>,String>()',1),
+('expr','Map<List<Int>,String>::new()',0),
+('expr','List::new<Int>',1),
+('expr','List::convert<Int,String>()',1),
+('expr','List<Int>::convert<String>()',0),
+('expr','list.convert<String>()',1),
+('expr','list::convert<String>',1),
+('expr','Counter<Int>.count',1),
+('expr','Box<Int>::cast(obj)',1),
+('expr','Box<Int>::is(obj)',1),
+('expr','pkg.Map::new<List<Int>,String>()',1),
 ('expr','Converter.convert<String,Int>(5)',1),
 ('expr','Container<Int>.getDefault()',1),
 ('expr','Converter::convert<String,Int>',1),
@@ -251,12 +261,25 @@ def contextual_filters(trees,seq):
  trees=[t for t in trees if all(n[2]<len(seq) and seq[n[2]]=='.' for n in nodes(t,'GENERIC_TYPE_REF'))]
  # H2 & H4: longest completed function reference or lambda at each starting point.
  # This test harness models the agreed priority, not the future parser implementation.
- for kind in ('FN_PTR','ANMS_FUNC'):
+ for kind in ('FN_PTR','CTOR_REF','ANMS_FUNC'):
   end_by_start={}
   for t in trees:
    for n in nodes(t,kind):end_by_start[n[1]]=max(n[2],end_by_start.get(n[1],-1))
   trees=[t for t in trees if all(n[2]==end_by_start[n[1]] for n in nodes(t,kind))]
- trees=[t for t in trees if not direct_lambda_invocation(t,seq)]
+ # A reference may carry one type list, never a second list on the immediate call.
+ def extra_args(t):
+  for n in list(nodes(t,'ECALL_STM'))+list(nodes(t,'CALL_STM')):
+   ch=list(flat(n))
+   if len(ch)<2 or ch[0][0]!='PRIMARY':continue
+   primary=ch[0]; following=ch[1]
+   if not any(nodes(following,'INVOCATION')):continue
+   for refkind in ('FN_PTR','CTOR_REF'):
+    for ref in nodes(primary,refkind):
+     before=seq[primary[1]:ref[1]]; after=seq[ref[2]:primary[2]]
+     if len(before)==len(after) and all(x=='(' for x in before) and all(x==')' for x in after):
+      if any(nodes(following,'RG_SPEC')) and seq[following[1]]=='<':return True
+  return False
+ trees=[t for t in trees if not direct_lambda_invocation(t,seq) and not extra_args(t)]
  return trees
 
 targeted=[
@@ -266,7 +289,22 @@ targeted=[
  ('expr','Converter::convert<String,Int>(25)',True,'H2'),
  ('expr','Converter::convert<String,Int>',True,'H2'),
  ('expr','Int[]::new(10)',False,'H3'),
- ('expr','Map<List<Int>,String>::new()',True,'H3'),
+ ('expr','Map::new<List<Int>,String>()',True,'H3'),
+ ('expr','Map<List<Int>,String>::new()',False,'H5'),
+ ('expr','List::new<Int>',True,'H5'),
+ ('expr','List::new<Int>()',True,'H5'),
+ ('expr','List::convert<Int,String>()',True,'H5'),
+ ('expr','List::convert<Int,String>',True,'H5'),
+ ('expr','List<Int>::convert<String>()',False,'H5'),
+ ('expr','List::new<Int><String>()',False,'H5'),
+ ('expr','List::convert<Int><String>()',False,'H5'),
+ ('expr','(List::new<Int>)<String>()',False,'H5'),
+ ('expr','list.convert<String>()',True,'H5'),
+ ('expr','list::convert<String>',True,'H5'),
+ ('expr','Counter<Int>.count',True,'H5'),
+ ('expr','Box<Int>::cast(obj)',True,'H5'),
+ ('expr','Box<Int>::is(obj)',True,'H5'),
+ ('expr','pkg.Map::new<List<Int>,String>()',True,'H5'),
  ('stmt','Int[] numbers=block::new(10);',True,'H3'),
  ('stmt','Int[][] matrix=block::new(3,5);',True,'H3'),
  ('expr','(x)->x+1',True,'H4'),

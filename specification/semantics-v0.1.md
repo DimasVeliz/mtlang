@@ -2,7 +2,7 @@
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
 **Etapa:** 03, especificación semántica y sistema de tipos  
-**Estado:** checkpoint de trabajo, decisiones 01–55 aprobadas; decisión 56 pendiente; no es una especificación completa ni una implementación.  
+**Estado:** checkpoint de trabajo, decisiones 01–77 aprobadas; decisión 78 pendiente; no es una especificación completa ni una implementación.  
 **Fecha del checkpoint:** 27 de diciembre de 2026.
 
 La gramática formal v0.1 está disponible en [grammar.ebnf](grammar.ebnf). Esta especificación desarrolla su significado sin cambiar silenciosamente la sintaxis. Los ejemplos son ilustrativos: no existe aún compilador, runtime ni biblioteca estándar ejecutable.
@@ -232,7 +232,7 @@ Function<Int, Int> a = (Int x) -> x + 1;
 Function<Int, Int> b = (x) -> x + 1;
 ```
 
-En las lambdas se permite deducir contextualmente los tipos de parámetros no anotados desde Function/Action. Los parámetros escritos explícitamente deben coincidir exactamente con la firma esperada. El resultado expresado debe ser compatible mediante las conversiones implícitas aprobadas. El tipado contextual de parámetros queda limitado a lambdas; no se introduce inferencia general de tipos. La adaptación de literales numéricos es una regla distinta, ya aprobada (03 y 34).
+En las lambdas se permite deducir contextualmente los tipos de parámetros no anotados desde Function/Action. Los parámetros escritos explícitamente deben coincidir exactamente con la firma esperada. El resultado expresado debe ser compatible mediante las conversiones implícitas aprobadas. El tipado contextual de parámetros queda limitado a lambdas (foreach tiene la excepción explícita de 69); no se introduce inferencia general de tipos. La adaptación de literales numéricos es una regla distinta, ya aprobada (03 y 34).
 
 ## 24. Lambdas sin clausuras
 
@@ -328,7 +328,7 @@ Todo archivo pertenece obligatoriamente a un paquete. Para nombres simples de ti
 
 ## 39. Tipos fundamentales predefinidos
 
-Están disponibles sin importación explícita: Byte, Short, Int, Long, Float, Double, Bool, Char, Object, String, Exception, Function y Action. No pueden redefinirse como clases, interfaces, enumeraciones ni parámetros genéricos; la restricción se comprueba semánticamente sin cambiar la gramática. Los demás tipos de la biblioteca estándar necesitan importaciones para su uso por nombre simple (salvo las reglas normales de paquete actual y nombre cualificado).
+Están disponibles sin importación explícita: Byte, Short, Int, Long, Float, Double, Bool, Char, Object, String, Exception, Function y Action (Slice se añadió posteriormente en 68). No pueden redefinirse como clases, interfaces, enumeraciones ni parámetros genéricos; la restricción se comprueba semánticamente sin cambiar la gramática. Los demás tipos de la biblioteca estándar necesitan importaciones para su uso por nombre simple (salvo las reglas normales de paquete actual y nombre cualificado).
 
 ## 40. Ámbito de parámetros genéricos
 
@@ -365,9 +365,9 @@ Los campos y elementos de arrays cuyo tipo sea T reciben el valor predeterminado
 public class Box<T> {
     public T value;
 }
-Box<Int> a = Box<Int>::new();       // a.value: 0
-Box<Bool> b = Box<Bool>::new();     // b.value: false
-Box<String> c = Box<String>::new(); // c.value: null
+Box<Int> a = Box::new<Int>();       // a.value: 0
+Box<Bool> b = Box::new<Bool>();     // b.value: false
+Box<String> c = Box::new<String>(); // c.value: null
 ```
 
 ## 44. Campos estáticos en clases genéricas
@@ -476,18 +476,133 @@ El autor exploró sustituir Int[] por block<Int>, una notación de rango tensori
 block<Int, String, Bool> data = [[3,2,56,1], ["andy"], [false,true]];
 ```
 
-Se decidió NO incorporar estos cambios en la primera versión para mantener la simplicidad. Se mantiene la gramática original consolidada, los tipos Int[], String[], Int[][], la instanciación mediante block::new(...), los arrays homogéneos de tamaño fijo e invariantes y el slicing de lectura que devuelve una copia. Los bloques heterogéneos quedan como posible extensión futura; no se ha aprobado su sintaxis ni su semántica. No se modifica la gramática.
+Se decidió NO incorporar estos cambios en la primera versión para mantener la simplicidad. Se mantiene la gramática original consolidada, los tipos Int[], String[], Int[][], la instanciación mediante block::new(...), los arrays homogéneos de tamaño fijo e invariantes y el slicing de lectura que devuelve una copia. Los bloques heterogéneos quedan como posible extensión futura; no se ha aprobado su sintaxis ni su semántica. Esta propuesta de bloques no modifica la gramática.
 
-## Punto de reanudación (decisión 56 pendiente)
+## 56. Inicialización de campos estáticos
 
-**Las decisiones 01–55 están aprobadas.** Continuar desde el punto 56: inicialización de campos estáticos (momento, orden y tratamiento por clase/especialización genérica). Es el siguiente tema propuesto, todavía no presentado ni aprobado; no se presupone una regla concreta.
+Inicialización diferida, una única vez por clase concreta o especialización genérica. Se activa antes de la primera instanciación, acceso a campo estático o invocación de método estático; primero se inicializa la clase base. Se asignan los valores predeterminados y luego se ejecutan los inicializadores explícitos en orden de declaración. No se incorporan constructores estáticos.
 
-### Otros asuntos pendientes de la etapa 03
+## 57. Dependencias circulares de inicialización estática
 
-- Precisar la inicialización estática y las restricciones pendientes de inicialización de campos y argumentos al constructor base.
-- Arrays, slicing, indexadores e iteración. Aclarar la anotación opcional del tipo de foreach de la gramática frente a la decisión 23; no se ha cambiado la gramática ni decidido aquí esa divergencia.
-- Contrato de equals/hashCode de punto flotante (NaN y ceros con signo).
-- Excepciones, flujo de control detallado, reflexión y metadatos, punto de entrada, API estándar y semántica de ejecución.
-- Revisar la consistencia global al cerrar la etapa y documentar las decisiones sin introducir implementaciones inexistentes.
+Estados: Uninitialized, Initializing, Initialized y Failed. Una dependencia circular de inicialización entre clases produce TypeInitializationException. Se permite que una clase acceda a sus propios campos durante su inicialización. Si esta falla, permanece en Failed, sin reintentos automáticos. A diferencia del comportamiento de C# que puede exponer valores predeterminados en dependencias circulares entre clases, MTLang las rechaza deliberadamente.
 
-El diseño del heap, GC y VM se realizará en sus etapas correspondientes. No se ha cerrado la etapa 03 ni generado el capítulo 3 en PDF; se documentará al completar la especificación y validarla con el autor.
+## 58. Argumentos del constructor base
+
+En base::new(...) pueden utilizarse los parámetros del constructor, literales, expresiones y miembros estáticos accesibles. Se prohíbe acceder a this, a campos o métodos del objeto en construcción y a miembros mediante base durante la evaluación de dichos argumentos. Se verifica semánticamente.
+
+## 59. Dependencias entre inicializadores de campos
+
+Modelo revisado a petición del autor, siguiendo C#: los inicializadores de instancia no pueden acceder a campos ni métodos del propio objeto; las dependencias deben gestionarse en el constructor. Esta regla restringe los inicializadores más allá de la prohibición de invocaciones virtuales directas de 55; en el cuerpo del constructor siguen permitidos los métodos no virtuales según 55. Los inicializadores estáticos sí pueden acceder a otros miembros estáticos accesibles, respetando el orden de declaración y las reglas de 56–57. Un campo cuyo inicializador aún no se ha ejecutado conserva su valor predeterminado salvo modificación previa. No se incorporan grafos de dependencias ni reordenación automática.
+
+## 60. Dimensiones y creación de arrays
+
+Se mantiene el modelo de Java y block::new(dim1,...,dimN), con todas las dimensiones especificadas explícitamente según el tipo de array del miembro izquierdo. Cada dimensión es Int o convertible implícitamente a Int; se evalúan de izquierda a derecha. Se admiten tamaños cero; los negativos producen NegativeArraySizeException. Los elementos reciben los valores predeterminados de su tipo. Cada array tiene tamaño fijo.
+
+## 61. Arrays multidimensionales irregulares
+
+Los arrays internos son referencias a objetos independientes, pueden tener tamaños diferentes, ser sustituidos por otros del mismo tipo o contener null como referencia. Acceder a un array interno null produce NullReferenceException. Cada array individual mantiene su tamaño fijo. Se permite un literal irregular como Int[][] matrix = [[1,2,3],[4,5],[6]]; no se elimina la obligación de especificar todas las dimensiones en block::new.
+
+## 62. Tipado de literales de arrays
+
+Los literales entre corchetes siempre crean arrays de tamaño fijo. Si existe un tipo de array esperado inequívoco, se utiliza este y se comprueba la compatibilidad de cada elemento mediante conversiones implícitas. Los literales anidados y vacíos son válidos. Sin tipo de array esperado, se determina el tipo a partir de sus elementos (63); un literal vacío crea Object[]. No se infiere el tipo declarado de una variable.
+
+```java
+Object data = [1, 2, 3];    // Int[]
+Object empty = [];          // Object[]
+Int[] emptyInts = [];       // Int[]
+Object[] boxed = [1, 2, 3]; // Object[], con boxing
+```
+
+La invariancia significa que Int[]::cast(empty) falla con InvalidCastException, aun estando vacío.
+
+## 63. Tipo común de elementos de literales
+
+Sin tipo esperado: se conserva el tipo común idéntico; para numéricos se busca un tipo numérico común sin pérdida de precisión; para referencias a clases diferentes, la clase base común más cercana. Cuando no existe tipo común más específico se emplea Object, aplicando boxing cuando corresponda. null es compatible con referencias, no directamente con tipos por valor. Todos null o vacío producen Object[]. El tipo de array esperado siempre prevalece. Un literal [42,"Andy",true] puede crear Object[]; no introduce arrays heterogéneos como categoría de tipo.
+
+## 64. Indexación de arrays
+
+Indices desde cero, de tipo Int o convertible implícitamente a Int. Un índice negativo se normaliza como longitud + índice, tanto para lectura como escritura. Después de normalizar, un índice fuera del rango produce IndexOutOfRangeException. Un array null produce NullReferenceException.
+
+## 65. Slicing
+
+Sintaxis array[start:end:step], con inicio inclusivo, final exclusivo y cada componente opcional. Paso por defecto 1; pasos negativos admitidos, cero produce ArgumentException. Los límites fuera de rango se ajustan automáticamente y los límites omitidos siguen el sentido del paso, como en Python. El resultado es una copia nueva del mismo tipo de array; se prohíbe asignar a slices. Las mismas reglas se aplican a String, con resultado String.
+
+## 66. Copia superficial de slices
+
+Se crea un array exterior nuevo; los elementos por valor se copian por valor y los elementos por referencia por referencia. En arrays de arrays los interiores quedan compartidos entre original y copia. No hay copias profundas automáticas.
+
+## 67. Indexadores personalizados
+
+Getter obligatorio, setter opcional; getter retorna valor compatible con el tipo declarado, setter recibe un valor de ese tipo. Pueden sobrecargarse por el tipo del índice. No son estáticos. El índice puede ser de cualquier tipo válido (incluidos String y parámetros genéricos, para diccionarios). La normalización de índices negativos y verificación de límites son responsabilidad del indexador. Asignar a un indexador sin setter es error de compilación. Las restricciones enteras de arrays y strings no se extienden a indexadores personalizados.
+
+## 68. Tipo Slice e indexadores de slicing
+
+Slice es un tipo predefinido por referencia e inmutable. El compilador construye un Slice para indexadores personalizados al utilizar la sintaxis de intervalo; contiene inicio, fin y paso enteros, con representación diferenciada de límites omitidos y paso predeterminado 1. Los indexadores Slice solo tienen getter; su implementación normaliza los límites y los índices negativos. No se modifica la gramática para introducirlo. El contrato concreto de API y representación quedan para la biblioteca estándar y runtime.
+
+## 69. Tipado de foreach
+
+Se conservan ambas variantes de la gramática, con tipo explícito o sin él: foreach (Int n in numbers) y foreach (n in numbers). La segunda obtiene directamente el tipo de elemento de la estructura iterada. Es una excepción explícita junto al tipado de parámetros de lambdas, sin inferencia general de tipos. Resuelve la cuestión pendiente anotada en 23.
+
+## 70. Contrato Iterable e Iterator
+
+```java
+public interface Iterable<T> {
+    Iterator<T> iterator();
+}
+public interface Iterator<T> {
+    Bool hasNext();
+    T next();
+}
+```
+
+Los arrays implementan Iterable<T> y String implementa Iterable<Char>. Las estructuras personalizadas pueden implementar Iterable<T>. foreach evalúa la expresión recorrida una sola vez, obtiene su iterador y utiliza hasNext/next. La variable de iteración tiene ámbito del bucle; si su anotación es explícita, se exige compatibilidad mediante conversión implícita desde el tipo de elemento. Recorrer null produce NullReferenceException.
+
+## 71. Comportamiento de iteradores
+
+hasNext comprueba la disponibilidad sin avanzar; next devuelve el siguiente elemento y avanza. next cuando no quedan elementos produce NoSuchElementException. Cada llamada a iterator devuelve un iterador independiente que comienza al inicio del recorrido. No hay remove en Iterator. Los arrays se recorren por índice ascendente y los strings por caracteres Unicode. La política de modificación de colecciones durante el recorrido queda para la biblioteca estándar.
+
+## 72. Igualdad y hashing de valores de punto flotante
+
+== conserva IEEE 754. equals() para valores empaquetados del mismo tipo considera iguales todos los NaN y los ceros positivos y negativos; cada grupo de valores iguales debe producir el mismo hash. Float y Double empaquetados siguen siendo tipos distintos y no son iguales mediante equals(). Con ello se preserva el contrato de igualdad y hashing para colecciones, sin alterar ==.
+
+## 73. Lanzamiento de excepciones
+
+Solo se pueden lanzar expresiones con tipo estático Exception o derivado. throw null; produce NullReferenceException. No hay checked exceptions ni declaraciones de excepciones en firmas. No se exige captura en compilación. Una excepción no capturada se propaga al invocador y, si llega sin gestionar al límite del programa, termina la ejecución e informa del error. El formato del diagnóstico y la representación de la traza quedan para el runtime.
+
+## 74. Selección de catch
+
+Se selecciona el primer catch compatible con el tipo real de la excepción, en orden textual. Los catch duplicados o cuya captura está completamente cubierta por uno anterior constituyen errores de compilación. Su variable de excepción está inicializada y tiene ámbito local al bloque. Solo Exception o derivados; no hay filtros.
+
+## 75. Finally
+
+finally se ejecuta al abandonar try o catch por terminación normal, return, break, continue o propagación de excepción dentro de la ejecución del lenguaje. Se prohíbe return en finally; break/continue solo se permiten si su destino queda dentro del propio finally. Una nueva excepción lanzada por finally sustituye a otra en propagación. Se permite try-finally sin catch y se exige al menos catch o finally.
+
+## 76. Relanzamiento de excepciones
+
+Se utiliza throw e; conservando la identidad del objeto y la traza correspondiente a su lanzamiento inicial; no se incorpora throw; sin expresión. La excepción se propaga hacia bloques externos y no puede capturarse en otro catch del mismo try. Lanzar un objeto nuevo crea su propia traza. La representación y almacenamiento de trazas se definirán en el runtime.
+
+## 77. Revisión sintáctica: argumentos genéricos después de ::new o del método
+
+Decisión aprobada al final de la revisión de excepciones. Sustituye la notación anterior de constructores y referencias estáticas de clases genéricas. La lista de argumentos genéricos se escribe una sola vez después de new o del identificador del método:
+
+```java
+List<Int> numbers = List::new<Int>();
+Dictionary<String, Int> ages = Dictionary::new<String, Int>();
+Function<List<Int>> factory = List::new<Int>;
+List::create<Int>();
+List::convert<Int, String>();
+numbers.convert<String>();
+numbers::convert<String>;
+```
+
+Regla de interpretación: si el receptor designa una clase genérica de aridad N, los primeros N argumentos especializan la clase y los restantes se aplican al método; para constructor deben ser exactamente los de la clase. Si el receptor es una instancia, sus argumentos de clase ya están determinados y la lista especializa exclusivamente el método. En una clase no genérica la lista corresponde al método. La separación se valida según las declaraciones candidatas, su aridad y compatibilidad: si no existe resolución única, error de compilación. No se infieren argumentos genéricos ni se repiten en una invocación de una referencia ya especializada. Los constructores no declaran parámetros genéricos propios.
+
+Se retiran List<Int>::new() y List<Int>::convert<String>(). Las declaraciones y tipos siguen utilizando List<Int>; el acceso a campos estáticos de una especialización conserva Counter<Int>.count. La forma Tipo<A>.metodo(...) no es la nueva notación de un método estático de clase genérica; el análisis semántico distingue ese uso de un campo estático invocable. Siguen intactos block::new(...), base::new(...), Tipo<A>::cast(...) y Tipo<A>::is(...). Las referencias de instancia ordinarias y las llamadas por punto no requieren repetir los argumentos de clase.
+
+La EBNF y sus restricciones de desambiguación se revisaron sin alterar las declaraciones de tipos ni el resto de producciones. La sintaxis del capítulo 2 publicado corresponde a la revisión histórica previa; consultar la gramática vigente y su nota de revisión.
+
+## Punto de reanudación (decisión 78 pendiente)
+
+**Las decisiones 01–77 están aprobadas.** Proseguir con la semántica pendiente: control de flujo de break/continue y ámbitos de bucles (siguiente tema propuesto, todavía no aprobado), reflexión y metadatos, punto de entrada, semántica de ejecución y revisión global de coherencia. Mantener aplazados los detalles de bibliotecas y runtime aún no definidos.
+
+Las propuestas de bloques heterogéneos y tensores no se incorporan. No se ha cerrado la etapa 03 ni generado el PDF del capítulo 3.

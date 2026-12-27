@@ -4,16 +4,16 @@ Un lenguaje de programación de tipado estático y fuerte, diseñado por **Dimas
 
 ## Estado actual
 
-La gramática v0.1 ha sido consolidada a partir de los manuscritos originales y 72 pasos de revisión. Se realizaron 56 pruebas de reconocimiento y 14 pruebas de desambiguación. No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
+La gramática v0.1 se consolidó a partir de los manuscritos originales y 72 pasos de revisión; después se revisó la sintaxis genérica en la decisión 77. Se superaron 66 pruebas de reconocimiento y 29 pruebas de desambiguación (95 en total). No hay todavía un compilador, lexer de producción, máquina virtual ni biblioteca estándar implementados.
 
 ### Características acordadas
 
 - Sintaxis C-like, clases, interfaces, herencia simple y genéricos reificados.
 - Funciones de primera clase, lambdas expresivas sin clausuras, referencias a métodos (incluidos los de instancia) y constructores.
 - Arrays de tamaño fijo, slicing de lectura inspirado en Python e indexadores personalizados.
-- Tipado estático, sin inferencia general en declaraciones; tipado contextual de parámetros de lambdas y adaptación de literales numéricos. La anotación opcional de foreach queda pendiente de aclaración semántica.
+- Tipado estático, sin inferencia general en declaraciones; tipado contextual de parámetros de lambdas y foreach, adaptación de literales numéricos y tipado de literales de arrays.
 - Excepciones no comprobadas, strings inmutables y manejo automático de memoria previsto.
-- Instanciación con `Person::new(...)`; arrays con `block::new(...)`; conversiones explícitas mediante `Tipo::cast(...)`.
+- Instanciación con `Person::new(...)` y `List::new<Int>()`; métodos estáticos genéricos con `List::convert<Int,String>()`; arrays con `block::new(...)`; conversiones explícitas mediante `Tipo::cast(...)`.
 
 Ejemplo meramente ilustrativo de sintaxis (no ejecutable aún):
 
@@ -32,8 +32,9 @@ public class Program {
 - [Especificación semántica v0.1 (en progreso)](specification/semantics-v0.1.md)
 - [Capítulo 1: origen y diseño conceptual (Markdown)](docs/book/MTLang_01_Diseno_conceptual.md)
 - [Capítulo 1 (PDF)](docs/book/MTLang_01_Diseno_conceptual.pdf)
-- [Capítulo 2: gramática formal (Markdown)](docs/book/MTLang_02_Gramatica.md)
-- [Capítulo 2 (PDF)](docs/book/MTLang_02_Gramatica.pdf)
+- [Capítulo 2: gramática formal, edición histórica (Markdown)](docs/book/MTLang_02_Gramatica.md)
+- [Capítulo 2 (PDF, edición histórica)](docs/book/MTLang_02_Gramatica.pdf)
+- [Revisión posterior del capítulo 2: nueva sintaxis genérica](docs/book/MTLang_02_Errata_genericos.md)
 - [Escaneo original](docs/manuscripts/grammar-scan.pdf)
 - [Pruebas reproducibles de la gramática](tests/check_grammar.py)
 
@@ -49,7 +50,7 @@ El reconocedor de pruebas no es el parser definitivo. La documentación se irá 
 
 1. Diseño conceptual (completado).
 2. Digitalización, revisión y consolidación de la gramática (completado; capítulo 2 publicado).
-3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–55 aprobadas; decisión 56 pendiente).
+3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–77 aprobadas; decisión 78 pendiente).
 4. Lexer, parser y AST.
 5. Análisis semántico, IR y bytecode.
 6. Runtime, VM de pila y garbage collector.
