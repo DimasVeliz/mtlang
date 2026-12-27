@@ -2,8 +2,8 @@
 
 **Autor del lenguaje:** Dimas de Jesús Veliz Blanco  
 **Etapa:** 03, especificación semántica y sistema de tipos  
-**Estado:** checkpoint de trabajo, decisiones 01–42 aprobadas; decisión 43 pendiente; no es una especificación completa ni una implementación.  
-**Fecha del checkpoint:** 26 de diciembre de 2026.
+**Estado:** checkpoint de trabajo, decisiones 01–55 aprobadas; decisión 56 pendiente; no es una especificación completa ni una implementación.  
+**Fecha del checkpoint:** 27 de diciembre de 2026.
 
 La gramática formal v0.1 está disponible en [grammar.ebnf](grammar.ebnf). Esta especificación desarrolla su significado sin cambiar silenciosamente la sintaxis. Los ejemplos son ilustrativos: no existe aún compilador, runtime ni biblioteca estándar ejecutable.
 
@@ -357,13 +357,9 @@ public Bool check<T>(Object value) -> T::is(value);
 // check<Int>(42): true; check<Long>(42): false.
 ```
 
-## Punto de reanudación (pendiente de decisión 43)
+## 43. Valores predeterminados en tipos genéricos
 
-**Las decisiones 01–42 están aprobadas. La decisión 43 todavía no ha sido aprobada.** Retomar aquí antes de continuar con otras decisiones.
-
-### 43. Valores predeterminados en tipos genéricos (propuesta)
-
-Se ha propuesto que los campos y elementos de arrays cuyo tipo sea T tengan un valor predeterminado determinado por el argumento genérico concreto, aplicando las reglas de 12 (por ejemplo, 0 para Int, false para Bool y null para String). Las variables locales de tipo T seguirían sujetas a asignación definida. No se introduciría un operador default(T) en esta versión.
+Los campos y elementos de arrays cuyo tipo sea T reciben el valor predeterminado correspondiente al argumento de tipo concreto, conforme a 12: 0 para Int, false para Bool, null para String, etc. Las variables locales de tipo T siguen sujetas a asignación definida antes de cualquier lectura. No se incorpora un operador default(T) en esta versión.
 
 ```java
 public class Box<T> {
@@ -374,17 +370,124 @@ Box<Bool> b = Box<Bool>::new();     // b.value: false
 Box<String> c = Box<String>::new(); // c.value: null
 ```
 
-El autor pidió pausar antes de decidir. La propuesta se conserva para plantearla de nuevo sin tratarla como una regla confirmada.
+## 44. Campos estáticos en clases genéricas
+
+Cada especialización genérica concreta dispone de sus propios campos estáticos independientes, como en C#. Los métodos estáticos pueden utilizar los parámetros genéricos de la clase. Se permiten campos estáticos de tipo T, con los valores predeterminados del tipo concreto. El momento y orden de sus inicializadores explícitos quedan para una decisión posterior.
+
+```java
+public class Counter<T> {
+    public static Int count = 0;
+}
+Counter<Int>.count = 10;
+Counter<String>.count = 20;
+// Counter<Int>.count: 10; Counter<String>.count: 20;
+// Counter<Bool>.count: 0.
+```
+
+## 45. Herencia de clases
+
+Herencia simple: una clase puede tener como máximo una clase base y puede implementar múltiples interfaces. La clase base explícita, si existe, debe ocupar la primera posición en la lista de herencia. Si no se especifica clase base, se hereda implícitamente de Object, salvo Object, raíz de la jerarquía. Se prohíben ciclos de herencia directos e indirectos. El análisis semántico verifica estas restricciones; no se modifica la gramática.
+
+```java
+public class Student : Person, ILearnable, IPrintable {}
+```
+
+## 46. Herencia entre interfaces
+
+Una interfaz puede heredar de múltiples interfaces, pero no de clases. Se prohíbe la herencia circular. Sus métodos son implícitamente públicos y abstractos, sin implementaciones predeterminadas. Contratos heredados con firmas y retornos idénticos constituyen un único requisito; contratos incompatibles (por ejemplo, misma firma y retornos diferentes) producen errores de compilación.
+
+## 47. Clases y métodos abstractos
+
+Una clase abstracta no es instanciable directamente y puede contener campos, constructores y métodos concretos. Puede ser abstracta sin contener métodos abstractos. Estos últimos deben ser públicos y de instancia, no tienen cuerpo y son implícitamente virtuales. Una clase derivada abstracta puede posponer su implementación; una clase concreta debe implementar todos los métodos abstractos pendientes. Se permiten referencias de tipo abstracto a instancias concretas compatibles.
+
+## 48. Métodos virtuales y sobrescritura
+
+Los métodos de instancia son no virtuales por defecto. Solo los métodos públicos de instancia pueden ser virtuales. override exige un método virtual o abstracto heredado, con firma y retorno exactamente coincidentes. No se admite reducir la visibilidad ni la covarianza de retornos. Los métodos sobrescritos siguen siendo virtuales. Los métodos privados y estáticos no admiten virtual ni override. El despacho virtual selecciona la implementación según el tipo real del receptor en ejecución.
+
+```java
+public class Animal {
+    public virtual String speak() -> "...";
+}
+public class Dog : Animal {
+    public override String speak() -> "Woof";
+}
+Animal a = Dog::new();
+// a.speak(): "Woof".
+```
+
+## 49. Ocultamiento de miembros heredados
+
+No se permite ocultar campos públicos heredados ni métodos públicos heredados con la misma firma. Se exige override para sobrescribir métodos virtuales. Se pueden introducir nuevas sobrecargas de métodos heredados y reutilizar nombres de miembros privados de la clase base. No se incorpora un modificador de ocultamiento como new de C#.
+
+## 50. Implementación de interfaces
+
+Implementación implícita: los métodos que satisfacen contratos de interfaz han de ser públicos y de instancia y tener firma y retorno exactamente coincidentes. No requieren virtual ni override por el solo hecho de implementar una interfaz; si sobrescriben un método virtual heredado, rigen las reglas de 48. Un método heredado puede satisfacer un contrato y un único método puede cubrir contratos idénticos de varias interfaces. Las clases abstractas pueden dejar implementaciones pendientes, las concretas deben satisfacer todas. No hay implementación explícita de interfaces. Las invocaciones a través de referencias de interfaz se resuelven polimórficamente durante la ejecución, aunque el método no sea virtual como miembro de clase.
+
+## 51. Acceso a miembros de la clase base
+
+base permite acceder a miembros públicos de la jerarquía base dentro de métodos de instancia y constructores. La invocación mediante base no realiza despacho virtual: ejecuta directamente la implementación correspondiente de la clase base. No permite acceder a miembros privados ni invocar métodos abstractos sin implementación. No es un valor independiente, almacenable o pasable como argumento. Está prohibido en lambdas, al igual que this.
+
+```java
+public class Dog : Animal {
+    public override String speak() -> base.speak() + " Woof";
+}
+```
+
+## 52. Coherencia de la visibilidad
+
+Se ratifica que private restringe tipos al paquete y miembros (campos, métodos y constructores) a la clase. Un miembro accesible desde otros paquetes no puede exponer tipos privados de paquete en sus parámetros, retornos, campos públicos, argumentos genéricos ni tipos de elemento de arrays. Una clase pública tampoco puede heredar de una clase privada de paquete ni implementar una interfaz privada de paquete. Estas comprobaciones corresponden al análisis semántico.
+
+## 53. Constructores y encadenamiento a la clase base
+
+Los constructores no se heredan, pueden sobrecargarse y no tienen tipo de retorno. No pueden ser estáticos, virtuales ni abstractos. Si no se declara ninguno, se genera uno público sin parámetros. Cada constructor invoca un constructor de la clase base mediante : base::new(...) o, en ausencia de especificación, mediante una invocación implícita al constructor base sin parámetros accesible. Si este no existe, debe seleccionarse explícitamente otro constructor accesible. Object es la excepción por ser la raíz. No se permite encadenar constructores de la misma clase mediante this::new(...).
+
+```java
+public class Animal {
+    private String name;
+    public constructor Animal(String name) {
+        this.name = name;
+    }
+}
+public class Dog : Animal {
+    public constructor Dog(String name) : base::new(name) {}
+}
+```
+
+## 54. Orden de inicialización de objetos
+
+1. Reservar memoria para el objeto completo.
+2. Asignar valores predeterminados a todos sus campos.
+3. Ejecutar recursivamente el proceso de construcción de la clase base.
+4. Evaluar los inicializadores de campos de instancia de la clase actual en orden de declaración.
+5. Ejecutar el cuerpo del constructor de la clase actual.
+
+El proceso completa la construcción desde Object hasta la clase más derivada. Se distingue entre la inicialización predeterminada de todos los campos (antes de los constructores) y los inicializadores explícitos de cada clase, después de que se complete la construcción de su base. El diseño físico de la memoria sigue pendiente del runtime.
+
+## 55. Invocaciones virtuales durante la construcción
+
+Se prohíben las invocaciones virtuales directas sobre this (explícito o implícito) desde constructores e inicializadores de campos de instancia. Se permiten invocaciones no virtuales, invocaciones accesibles mediante base sin despacho virtual y llamadas virtuales sobre otros objetos. La restricción corresponde al análisis semántico. Previene las llamadas directas a implementaciones derivadas antes de inicializar sus campos, pero no garantiza impedir las invocaciones indirectas a través de otros métodos; no se ha acordado una prohibición general de estas últimas.
+
+## Revisión de diseño: arrays y bloques heterogéneos (aplazada)
+
+El autor exploró sustituir Int[] por block<Int>, una notación de rango tensorial (block<Int, 2>) y finalmente bloques heterogéneos compuestos por secuencias homogéneas independientes, por ejemplo:
+
+```java
+// Ejemplo de propuesta aplazada; no es sintaxis válida de MTLang v0.1.
+block<Int, String, Bool> data = [[3,2,56,1], ["andy"], [false,true]];
+```
+
+Se decidió NO incorporar estos cambios en la primera versión para mantener la simplicidad. Se mantiene la gramática original consolidada, los tipos Int[], String[], Int[][], la instanciación mediante block::new(...), los arrays homogéneos de tamaño fijo e invariantes y el slicing de lectura que devuelve una copia. Los bloques heterogéneos quedan como posible extensión futura; no se ha aprobado su sintaxis ni su semántica. No se modifica la gramática.
+
+## Punto de reanudación (decisión 56 pendiente)
+
+**Las decisiones 01–55 están aprobadas.** Continuar desde el punto 56: inicialización de campos estáticos (momento, orden y tratamiento por clase/especialización genérica). Es el siguiente tema propuesto, todavía no presentado ni aprobado; no se presupone una regla concreta.
 
 ### Otros asuntos pendientes de la etapa 03
 
-- Genéricos: reglas restantes, entre ellas inicialización y miembros estáticos de tipos genéricos.
-- Clases, interfaces, herencia, polimorfismo, miembros abstractos/virtuales y restricciones de acceso.
-- Constructores, orden de inicialización y campos estáticos.
-- Arrays, slicing, indexadores e iteración. Revisar explícitamente la anotación opcional de tipo de foreach de la gramática frente a la decisión 23 de limitar el tipado contextual de parámetros a lambdas; no se ha modificado la gramática ni decidido aquí esa divergencia.
+- Precisar la inicialización estática y las restricciones pendientes de inicialización de campos y argumentos al constructor base.
+- Arrays, slicing, indexadores e iteración. Aclarar la anotación opcional del tipo de foreach de la gramática frente a la decisión 23; no se ha cambiado la gramática ni decidido aquí esa divergencia.
 - Contrato de equals/hashCode de punto flotante (NaN y ceros con signo).
 - Excepciones, flujo de control detallado, reflexión y metadatos, punto de entrada, API estándar y semántica de ejecución.
+- Revisar la consistencia global al cerrar la etapa y documentar las decisiones sin introducir implementaciones inexistentes.
 
-El número de decisiones restantes se estimó en unas 25–35, de manera orientativa, no como una hoja de ruta cerrada. El diseño del heap, GC y VM se realizará en sus etapas correspondientes.
-
-No se ha cerrado la etapa 03 ni generado el capítulo 3 en PDF. Se documentará cuando la especificación correspondiente esté lista y el autor la apruebe.
+El diseño del heap, GC y VM se realizará en sus etapas correspondientes. No se ha cerrado la etapa 03 ni generado el capítulo 3 en PDF; se documentará al completar la especificación y validarla con el autor.

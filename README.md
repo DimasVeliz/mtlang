@@ -49,7 +49,7 @@ El reconocedor de pruebas no es el parser definitivo. La documentación se irá 
 
 1. Diseño conceptual (completado).
 2. Digitalización, revisión y consolidación de la gramática (completado; capítulo 2 publicado).
-3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–42 aprobadas; decisión 43 pendiente).
+3. Especificación semántica y sistema de tipos (en progreso: decisiones 01–55 aprobadas; decisión 56 pendiente).
 4. Lexer, parser y AST.
 5. Análisis semántico, IR y bytecode.
 6. Runtime, VM de pila y garbage collector.
