@@ -14,4 +14,6 @@ Estado: diseño abierto; no se ha implementado el lexer, parser ni AST definitiv
 
 3. **Codificación del código fuente (aprobada):** UTF-8 como única codificación de archivos fuente, con o sin BOM UTF-8 inicial. Se admiten LF y CRLF; las secuencias UTF-8 inválidas producen un diagnóstico. Se preserva la restricción ASCII de identificadores y Unicode en comentarios y literales. Esta decisión no fija la representación física de String del runtime.
 
+4. **Estructura del token (aprobada):** token inmutable con Kind, Lexeme, Line, Column, Offset y Length. Se conserva el lexema original y no se asigna un tipo semántico al literal en el lexer. La unidad de las posiciones y la representación concreta se definirán en el diseño. El autor desea participar en la escritura de código y recibir una indicación explícita de cuándo iniciar cada paso de implementación.
+
 **Trabajo pedagógico aplazado:** una vez acabado el proyecto, explicar cómo realizar el procedimiento equivalente con una herramienta existente como ANTLR y compararlo con la implementación manual.
