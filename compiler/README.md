@@ -20,4 +20,16 @@ Estado: diseño abierto; no se ha implementado el lexer, parser ni AST definitiv
 
 6. **Clasificación de tokens (aprobada):** utilizar una enumeración TokenKind con categorías específicas para palabras reservadas, operadores y delimitadores, y categorías generales para identificadores y literales. Los tipos fundamentales permanecen como identificadores. Se comienza la escritura guiada de TokenKind y Token; esta aprobación no implica que exista aún código implementado.
 
+7. **Arquitectura de navegación del código fuente (aprobada):** una clase independiente `SourceReader` recorrerá el texto fuente decodificado y actualizará `Line`, `Column` y `Offset` según las reglas de la decisión 5. El lexer utilizará este lector para reconocer tokens. Quedan pendientes la representación interna y la interfaz del lector.
+
+8. **Representación del código fuente (aprobada):** el constructor de `SourceReader` recibirá el texto fuente completo como un `string` ya decodificado y sin BOM inicial. El lector conservará esa cadena en memoria. La lectura del archivo, la decodificación UTF-8 y el tratamiento del BOM se realizarán antes de construir el lector.
+
+9. **Unidad de navegación (aprobada):** `SourceReader` utilizará `System.Text.Rune` para representar cada valor escalar Unicode del `string` fuente. Cada valor escalar ocupa una o dos unidades UTF-16, según `Rune.Utf16SequenceLength`. El lector actualizará las posiciones conforme a la decisión 5, incluido el tratamiento de CRLF como un único salto de línea.
+
+10. **Final del texto fuente (aprobada):** la propiedad `Current` de `SourceReader` será de tipo `Rune?` y devolverá `null` únicamente al final del texto. La propiedad booleana `IsAtEnd` indicará esa misma condición. El lexer será responsable de emitir el token `TokenKind.END_OF_FILE`.
+
+11. **Anticipación léxica (aprobada).** `SourceReader.Peek(int distance)` consulta un valor escalar Unicode sin modificar `Line`, `Column` ni `Offset`. La distancia se mide en valores escalares. `Peek(0)` equivale a `Current`. La consulta devuelve `null` al alcanzar o rebasar el final del texto y lanza `ArgumentOutOfRangeException` si la distancia es negativa.
+
+12. **Avance del lector (aprobada).** Cada llamada a `SourceReader.Advance()` consume un valor escalar y suma al `Offset` su longitud en UTF-16. Un valor escalar ordinario incrementa `Column` en uno. Al consumir `LF`, el lector incrementa `Line` y restablece `Column` a 1. En un par `CRLF`, consumir `CR` solo mueve el `Offset` y consumir `LF` completa el salto. Al final del texto, `Advance()` conserva la posición.
+
 **Trabajo pedagógico aplazado:** una vez acabado el proyecto, explicar cómo realizar el procedimiento equivalente con una herramienta existente como ANTLR y compararlo con la implementación manual.
