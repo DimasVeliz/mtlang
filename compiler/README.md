@@ -16,4 +16,6 @@ Estado: diseño abierto; no se ha implementado el lexer, parser ni AST definitiv
 
 4. **Estructura del token (aprobada):** token inmutable con Kind, Lexeme, Line, Column, Offset y Length. Se conserva el lexema original y no se asigna un tipo semántico al literal en el lexer. La unidad de las posiciones y la representación concreta se definirán en el diseño. El autor desea participar en la escritura de código y recibir una indicación explícita de cuándo iniciar cada paso de implementación.
 
+5. **Posiciones del código fuente (aprobada):** Line y Column comienzan en 1; Column cuenta valores escalares Unicode. Offset comienza en 0 y, como Length, cuenta unidades de código UTF-16 del texto decodificado. CRLF cuenta como un único salto de línea, una tabulación como una columna lógica y el BOM inicial no forma parte del texto analizado.
+
 **Trabajo pedagógico aplazado:** una vez acabado el proyecto, explicar cómo realizar el procedimiento equivalente con una herramienta existente como ANTLR y compararlo con la implementación manual.
