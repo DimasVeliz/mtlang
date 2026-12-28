@@ -10,4 +10,6 @@ Estado: diseño abierto; no se ha implementado el lexer, parser ni AST definitiv
 
 1. **Estrategia de implementación (aprobada):** construir un lexer manual, con reconocimiento mediante autómatas deterministas y gestión explícita de estados y modos léxicos, sin generadores externos. No se ha comenzado la implementación.
 
+2. **Lenguaje de implementación (aprobada):** desarrollar el compilador de MTLang en C#. Una eventual reescritura en C++ queda como posibilidad futura, no como compromiso ni como parte de esta etapa. El lenguaje de implementación de la VM se decidirá cuando corresponda.
+
 **Trabajo pedagógico aplazado:** una vez acabado el proyecto, explicar cómo realizar el procedimiento equivalente con una herramienta existente como ANTLR y compararlo con la implementación manual.
