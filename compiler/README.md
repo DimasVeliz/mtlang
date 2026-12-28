@@ -12,4 +12,6 @@ Estado: diseño abierto; no se ha implementado el lexer, parser ni AST definitiv
 
 2. **Lenguaje de implementación (aprobada):** desarrollar el compilador de MTLang en C#. Una eventual reescritura en C++ queda como posibilidad futura, no como compromiso ni como parte de esta etapa. El lenguaje de implementación de la VM se decidirá cuando corresponda.
 
+3. **Codificación del código fuente (aprobada):** UTF-8 como única codificación de archivos fuente, con o sin BOM UTF-8 inicial. Se admiten LF y CRLF; las secuencias UTF-8 inválidas producen un diagnóstico. Se preserva la restricción ASCII de identificadores y Unicode en comentarios y literales. Esta decisión no fija la representación física de String del runtime.
+
 **Trabajo pedagógico aplazado:** una vez acabado el proyecto, explicar cómo realizar el procedimiento equivalente con una herramienta existente como ANTLR y compararlo con la implementación manual.
