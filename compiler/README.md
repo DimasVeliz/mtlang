@@ -18,4 +18,6 @@ Estado: diseño abierto; no se ha implementado el lexer, parser ni AST definitiv
 
 5. **Posiciones del código fuente (aprobada):** Line y Column comienzan en 1; Column cuenta valores escalares Unicode. Offset comienza en 0 y, como Length, cuenta unidades de código UTF-16 del texto decodificado. CRLF cuenta como un único salto de línea, una tabulación como una columna lógica y el BOM inicial no forma parte del texto analizado.
 
+6. **Clasificación de tokens (aprobada):** utilizar una enumeración TokenKind con categorías específicas para palabras reservadas, operadores y delimitadores, y categorías generales para identificadores y literales. Los tipos fundamentales permanecen como identificadores. Se comienza la escritura guiada de TokenKind y Token; esta aprobación no implica que exista aún código implementado.
+
 **Trabajo pedagógico aplazado:** una vez acabado el proyecto, explicar cómo realizar el procedimiento equivalente con una herramienta existente como ANTLR y compararlo con la implementación manual.
