@@ -99,4 +99,4 @@ Las nuevas pruebas de segmentación incluyen numbers[::-1], numbers[::2], number
 
 No quedan decisiones pendientes entre los hallazgos de la revisión inicial. Las verificaciones semánticas (por ejemplo, return dentro de un constructor, rango de literales, tipos de foreach, visibilidad, referencias y sellado) se han especificado, pero todavía no se pueden ejecutar en un compilador de MTLang. La validación no constituye prueba formal de ausencia de ambigüedades ni sustituye un lexer/parser definitivo. Se conservan las cuestiones de implementación y API en sus etapas correspondientes.
 
-La gramática y las 111 decisiones aprobadas quedan listas para la consolidación editorial del capítulo 3. No se ha generado todavía dicho PDF.
+El capítulo 3, que consolida la gramática y las 111 decisiones aprobadas, fue aprobado por el autor el 28 de diciembre de 2026 y se publica en [PDF](../docs/book/MTLang_03_Semantica_y_sistema_de_tipos.pdf) y [Markdown](../docs/book/MTLang_03_Semantica_y_sistema_de_tipos.md). Comienza la etapa 04; los hallazgos sintácticos de esta revisión están resueltos, pero las comprobaciones semánticas siguen pendientes de implementación.

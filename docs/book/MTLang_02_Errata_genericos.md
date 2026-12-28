@@ -50,4 +50,4 @@ FOREACH_SPEC = "foreach" "(" [ TYPE ] IDENTIFIER "in" CPT_STM ")" ;
 
 Se admiten expresiones completas en foreach, incluido un ternario sin necesidad de paréntesis adicionales. Las decisiones 109 y 110 no cambian las producciones de constructores ni de literales: se comprueban semánticamente. La suite incorpora también siete pruebas de segmentación de slicing conforme a la prioridad ya acordada.
 
-La nota se integrará en una futura revisión del libro. No se ha generado un nuevo PDF ni se ha cerrado la etapa semántica.
+Esta nota queda como registro histórico de los cambios posteriores al capítulo 2. El capítulo 3, aprobado el 28 de diciembre de 2026, incluye las revisiones y la gramática vigente en su anexo ([PDF](MTLang_03_Semantica_y_sistema_de_tipos.pdf), [Markdown](MTLang_03_Semantica_y_sistema_de_tipos.md)).
