@@ -50,11 +50,13 @@ public class SourceReader
 
     public void Advance()
     {
-        if (Current is not Rune rune)
+        Rune? current = Current;
+        if (!current.HasValue)
         {
             return;
         }
 
+        Rune rune = current.Value;
         Offset += rune.Utf16SequenceLength;
 
         if (rune.Value == Constants.LINE_FEED)

@@ -1,9 +1,93 @@
-using System.Text;
-
 namespace MTLang.Compiler.LexicalAnalysis;
 
 class Lexer
 {
+    private static readonly Dictionary<string, TokenKind> Keywords = new(StringComparer.Ordinal)
+    {
+        ["package"] = TokenKind.PACKAGE,
+        ["import"] = TokenKind.IMPORT,
+        ["class"] = TokenKind.CLASS,
+        ["interface"] = TokenKind.INTERFACE,
+        ["enum"] = TokenKind.ENUM,
+        ["public"] = TokenKind.PUBLIC,
+        ["private"] = TokenKind.PRIVATE,
+        ["static"] = TokenKind.STATIC,
+        ["instance"] = TokenKind.INSTANCE,
+        ["abstract"] = TokenKind.ABSTRACT,
+        ["sealed"] = TokenKind.SEALED,
+        ["virtual"] = TokenKind.VIRTUAL,
+        ["override"] = TokenKind.OVERRIDE,
+        ["constructor"] = TokenKind.CONSTRUCTOR,
+        ["this"] = TokenKind.THIS,
+        ["base"] = TokenKind.BASE,
+        ["new"] = TokenKind.NEW,
+        ["block"] = TokenKind.BLOCK,
+        ["void"] = TokenKind.VOID,
+        ["cast"] = TokenKind.CAST,
+        ["is"] = TokenKind.IS,
+        ["if"] = TokenKind.IF,
+        ["elif"] = TokenKind.ELIF,
+        ["else"] = TokenKind.ELSE,
+        ["while"] = TokenKind.WHILE,
+        ["for"] = TokenKind.FOR,
+        ["foreach"] = TokenKind.FOREACH,
+        ["in"] = TokenKind.IN,
+        ["break"] = TokenKind.BREAK,
+        ["continue"] = TokenKind.CONTINUE,
+        ["return"] = TokenKind.RETURN,
+        ["try"] = TokenKind.TRY,
+        ["catch"] = TokenKind.CATCH,
+        ["finally"] = TokenKind.FINALLY,
+        ["throw"] = TokenKind.THROW,
+        ["indexer"] = TokenKind.INDEXER,
+        ["get"] = TokenKind.GET,
+        ["set"] = TokenKind.SET,
+        ["true"] = TokenKind.TRUE,
+        ["false"] = TokenKind.FALSE,
+        ["null"] = TokenKind.NULL,
+    };
+
+    private static readonly Dictionary<int, TokenKind> SingleSymbols = new()
+    {
+        ['+'] = TokenKind.PLUS,
+        ['-'] = TokenKind.MINUS,
+        ['*'] = TokenKind.MULTIPLY,
+        [Constants.SLASH] = TokenKind.DIVIDE,
+        ['%'] = TokenKind.MODULO,
+        ['='] = TokenKind.ASSIGN,
+        ['<'] = TokenKind.LESS,
+        ['>'] = TokenKind.GREATER,
+        ['!'] = TokenKind.LOGICAL_NOT,
+        ['('] = TokenKind.LEFT_PARENTHESIS,
+        [')'] = TokenKind.RIGHT_PARENTHESIS,
+        ['{'] = TokenKind.LEFT_BRACE,
+        ['}'] = TokenKind.RIGHT_BRACE,
+        ['['] = TokenKind.LEFT_BRACKET,
+        [']'] = TokenKind.RIGHT_BRACKET,
+        [','] = TokenKind.COMMA,
+        ['.'] = TokenKind.DOT,
+        [':'] = TokenKind.COLON,
+        [';'] = TokenKind.SEMICOLON,
+        ['?'] = TokenKind.QUESTION_MARK,
+    };
+
+    private static readonly Dictionary<(int First, int Second), TokenKind> CompoundSymbols = new()
+    {
+        [('+', '=')] = TokenKind.PLUS_ASSIGN,
+        [('-', '=')] = TokenKind.MINUS_ASSIGN,
+        [('*', '=')] = TokenKind.MULTIPLY_ASSIGN,
+        [(Constants.SLASH, '=')] = TokenKind.DIVIDE_ASSIGN,
+        [('%', '=')] = TokenKind.MODULO_ASSIGN,
+        [('=', '=')] = TokenKind.EQUAL,
+        [('!', '=')] = TokenKind.NOT_EQUAL,
+        [('<', '=')] = TokenKind.LESS_EQUAL,
+        [('>', '=')] = TokenKind.GREATER_EQUAL,
+        [('&', '&')] = TokenKind.LOGICAL_AND,
+        [('|', '|')] = TokenKind.LOGICAL_OR,
+        [(':', ':')] = TokenKind.DOUBLE_COLON,
+        [('-', '>')] = TokenKind.ARROW,
+    };
+
     private readonly SourceReader reader;
     public Lexer(string source)
     {
@@ -14,7 +98,8 @@ class Lexer
     {
         SkipTrivia();
 
-        if (reader.IsAtEnd)
+        int? current = reader.Current?.Value;
+        if (!current.HasValue)
         {
             return new Token(
                 TokenKind.END_OF_FILE,
@@ -24,29 +109,150 @@ class Lexer
                 reader.Offset
             );
         }
-        throw new NotImplementedException(
-           "El reconocimiento de tokens todavía está pendiente.");
+        if (IsIdentifierStart(current.Value))
+        {
+            return ReadWord();
+        }
+        if (IsAsciiDigit(current))
+        {
+            return ReadNumber();
+        }
 
+        return ReadSymbol(current.Value);
     }
+
+    private Token ReadSymbol(int current)
+    {
+        int line = reader.Line;
+        int column = reader.Column;
+        int offset = reader.Offset;
+        int? next = reader.Peek(1)?.Value;
+        TokenKind kind;
+
+        if (next.HasValue && CompoundSymbols.TryGetValue((current, next.Value), out kind))
+        {
+            reader.Advance();
+            reader.Advance();
+        }
+        else if (SingleSymbols.TryGetValue(current, out kind))
+        {
+            reader.Advance();
+        }
+        else
+        {
+            throw new NotImplementedException(
+                "El reconocimiento de este tipo de token todavía está pendiente.");
+        }
+
+        return new Token(kind, reader.GetLexeme(offset), line, column, offset);
+    }
+
+    private Token ReadNumber()
+    {
+        int line = reader.Line;
+        int column = reader.Column;
+        int offset = reader.Offset;
+
+        if (reader.Current?.Value == '0')
+        {
+            reader.Advance();
+        }
+        else
+        {
+            ReadDigits();
+        }
+
+        if (reader.Current?.Value == '.' && IsAsciiDigit(reader.Peek(1)?.Value))
+        {
+            reader.Advance();
+            ReadDigits();
+        }
+
+        int? current = reader.Current?.Value;
+        if (current == 'e' || current == 'E')
+        {
+            int? next = reader.Peek(1)?.Value;
+            bool hasSign = next == '+' || next == '-';
+            int digitDistance = hasSign ? 2 : 1;
+            if (IsAsciiDigit(reader.Peek(digitDistance)?.Value))
+            {
+                reader.Advance();
+                if (hasSign)
+                {
+                    reader.Advance();
+                }
+
+                ReadDigits();
+            }
+        }
+
+        return new Token(TokenKind.NUMBER_LITERAL, reader.GetLexeme(offset), line, column, offset);
+    }
+
+    private void ReadDigits()
+    {
+        while (IsAsciiDigit(reader.Current?.Value))
+        {
+            reader.Advance();
+        }
+    }
+
+    private Token ReadWord()
+    {
+        int line = reader.Line;
+        int column = reader.Column;
+        int offset = reader.Offset;
+
+        reader.Advance();
+        int? current = reader.Current?.Value;
+        while (current.HasValue && (IsIdentifierStart(current.Value) || IsAsciiDigit(current)))
+        {
+            reader.Advance();
+            current = reader.Current?.Value;
+        }
+
+        string lexeme = reader.GetLexeme(offset);
+
+        TokenKind kind;
+        bool isKeyword = Keywords.TryGetValue(lexeme, out kind);
+
+        if (!isKeyword)
+        {
+            kind = TokenKind.IDENTIFIER;
+        }
+
+        return new Token(kind, lexeme, line, column, offset);
+    }
+
+    private static bool IsIdentifierStart(int value) =>
+        value == Constants.UNDERSCORE || (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z');
+
+    private static bool IsAsciiDigit(int? value) =>
+        value.HasValue && value.Value >= '0' && value.Value <= '9';
+
     private void SkipTrivia()
     {
-        while (reader.Current is Rune current)
+        while (!reader.IsAtEnd)
         {
-            if (current.Value is Constants.SPACE or Constants.TAB or Constants.CARRIAGE_RETURN or Constants.LINE_FEED)
+            int? current = reader.Current?.Value;
+            if (current == Constants.SPACE || current == Constants.TAB ||
+                current == Constants.CARRIAGE_RETURN || current == Constants.LINE_FEED)
             {
                 reader.Advance();
                 continue;
             }
 
-            if (current.Value == Constants.SLASH && reader.Peek(1)?.Value == Constants.SLASH)
+            if (current == Constants.SLASH && reader.Peek(1)?.Value == Constants.SLASH)
             {
                 reader.Advance();
                 reader.Advance();
 
-                while (reader.Current is Rune character &&
-                       character.Value is not (Constants.CARRIAGE_RETURN or Constants.LINE_FEED))
+                int? character = reader.Current?.Value;
+                while (character.HasValue && character != Constants.CARRIAGE_RETURN &&
+                       character != Constants.LINE_FEED)
                 {
                     reader.Advance();
+                    character = reader.Current?.Value;
                 }
 
                 continue;

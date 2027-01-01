@@ -4,7 +4,7 @@
 
 Inicio del diseño del lexer: 28 de diciembre de 2026, tras la aprobación del capítulo 3. Se trabajará paso a paso, registrando las decisiones que apruebe el autor. La gramática de referencia es [EBNF v0.1](../specification/grammar.ebnf), con sus [restricciones contextuales](../specification/grammar-validation.md) y las [111 decisiones semánticas](../specification/semantics-v0.1.md).
 
-**Estado actual.** El lexer está en implementación. Ya se puede recorrer el texto fuente, omitir espacios y comentarios de línea y emitir el token de fin de archivo. El reconocimiento de tokens, el parser y el AST están pendientes.
+**Estado actual.** El lexer está en implementación. Ya recorre el texto fuente, omite espacios y comentarios de línea, reconoce identificadores ASCII, palabras reservadas, operadores, delimitadores y literales numéricos, y emite el token de fin de archivo. Los literales de texto, el parser y el AST están pendientes.
 
 ### Decisiones del lexer
 
@@ -38,5 +38,9 @@ Inicio del diseño del lexer: 28 de diciembre de 2026, tras la aprobación del c
 
 - `SourceReader` implementa `Current`, `Peek(int distance)`, `Advance()` y `GetLexeme(int startOffset)`. El recorrido de `basic.mtlang` en el Playground confirmó el tratamiento de CRLF y terminó en línea 10, columna 2 y offset 187.
 - `Lexer.NextToken()` omite espacios ASCII, tabulaciones, CR, LF y comentarios de línea que empiezan por `//`. La clase `Constants` centraliza los caracteres que usa el análisis léxico.
-- Al llegar al final, `NextToken()` devuelve `END_OF_FILE` con lexema vacío y la posición actual. Si queda texto por reconocer, lanza `NotImplementedException`.
-- El siguiente paso guiado es verificar la emisión de `END_OF_FILE` con entradas vacías y con entradas que solo contienen espacios o comentarios, y empezar el reconocimiento de tokens.
+- `NextToken()` reconoce identificadores que empiezan por una letra ASCII o `_` y admite también dígitos ASCII a partir del segundo carácter. El token conserva el lexema y su posición inicial.
+- Al llegar al final, `NextToken()` devuelve `END_OF_FILE` con lexema vacío y la posición actual. Las entradas que empiezan por un tipo de token aún pendiente producen `NotImplementedException`.
+- El lexer clasifica las palabras reservadas tras leer el lexema completo y distingue mayúsculas de minúsculas. `class` se devuelve como `CLASS`, mientras que `className` y los nombres de tipos incorporados se devuelven como `IDENTIFIER`.
+- El lexer reconoce operadores y delimitadores y da prioridad a los símbolos compuestos. Emite `::` como `DOUBLE_COLON`; su interpretación en cortes corresponde al parser.
+- Los literales numéricos admiten una parte entera, una fracción y un exponente. El lexer conserva el lexema original y solo consume la fracción o el exponente cuando contienen al menos un dígito.
+- El siguiente paso es reconocer los literales de carácter y de cadena.
