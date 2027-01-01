@@ -1,0 +1,8 @@
+{
+    "profiles": {
+        "MTLang.Compiler.Playground": {
+            "commandName": "Project",
+            "commandLineArgs": "C:\\repos\\mtlang\\tests\\samples\\basic.mtlang"
+        }
+    }
+}

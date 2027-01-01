@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using MTLang.Compiler.LexicalAnalysis;
 
 internal class Program
 {
@@ -24,6 +25,21 @@ internal class Program
             bytes, start, bytes.Length - start
         );
 
-        Console.WriteLine(source);
-    }
+        SourceReader reader = new SourceReader(source);
+
+        while (!reader.IsAtEnd)
+        {
+            Rune? current = reader.Current;
+
+            Console.WriteLine(
+                $"Línea {reader.Line}, columna {reader.Column}, " +
+                $"offset {reader.Offset}, U+{current.Value.Value:X4}");
+
+            reader.Advance();
+        }
+
+        Console.WriteLine(
+            $"Fin del texto en línea {reader.Line}, columna {reader.Column}, " +
+            $"offset {reader.Offset}");
+            }
 }

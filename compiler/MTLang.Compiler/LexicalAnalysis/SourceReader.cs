@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace MTLang.Compiler.LexicalAnalysis;
 
 public class SourceReader
@@ -20,4 +22,49 @@ public class SourceReader
     public int Offset { get => offset; private set => offset = value; }
 
     public bool IsAtEnd => Offset == source.Length;
+
+    public Rune? Current
+    {
+        get
+        {
+            if (IsAtEnd)
+            {
+                return null;
+            }
+            return Rune.GetRuneAt(source,this.Offset);
+        }
+    }
+   public Rune? Peek(int distance)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(distance);
+
+        int index = Offset;
+        for (int skipped = 0; skipped < distance && index < source.Length; skipped++)
+        {
+            Rune rune = Rune.GetRuneAt(source, index);
+            index += rune.Utf16SequenceLength;
+        }
+
+        return index == source.Length ? null : Rune.GetRuneAt(source, index);
+    }
+
+    public void Advance()
+{
+    if (Current is not Rune rune)
+    {
+        return;
+    }
+
+    Offset += rune.Utf16SequenceLength;
+
+    if (rune.Value == '\n')
+    {
+        Line++;
+        Column = 1;
+    }
+    else if (rune.Value != '\r' || Current?.Value != '\n')
+    {
+        Column++;
+    }
+}
 }
