@@ -1,0 +1,10 @@
+package example;
+
+public class Program {
+
+    public static void main() {
+        Int age = 32;
+        String name = "Dimas";
+        String message = f"Hello, {name}!";
+    }
+}

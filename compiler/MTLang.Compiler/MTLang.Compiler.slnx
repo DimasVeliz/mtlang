@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../MTLang.Compiler.Playground/MTLang.Compiler.Playground.csproj" />
+  <Project Path="MTLang.Compiler.csproj" />
+</Solution>
