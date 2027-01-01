@@ -118,8 +118,83 @@ class Lexer
             return ReadNumber();
         }
 
+        if (current.Value == Constants.SINGLE_QUOTE)
+        {
+            return ReadCharLiteral();
+        }
+
+        if (current.Value == Constants.DOUBLE_QUOTE)
+        {
+            return ReadStringLiteral();
+        }
+
         return ReadSymbol(current.Value);
     }
+
+    private Token ReadCharLiteral()
+    {
+        int line = reader.Line;
+        int column = reader.Column;
+        int offset = reader.Offset;
+
+        reader.Advance();
+        int? current = reader.Current?.Value;
+        if (!current.HasValue || current == Constants.SINGLE_QUOTE || IsLineBreak(current))
+        {
+            throw new FormatException($"Se esperaba un carácter en el literal de la línea {line}, columna {column}.");
+        }
+
+        ReadLiteralCharacter(current.Value, line, column);
+        if (reader.Current?.Value != Constants.SINGLE_QUOTE)
+        {
+            throw new FormatException($"Se esperaba la comilla de cierre del literal de la línea {line}, columna {column}.");
+        }
+
+        reader.Advance();
+        return new Token(TokenKind.CHAR_LITERAL, reader.GetLexeme(offset), line, column, offset);
+    }
+
+    private Token ReadStringLiteral()
+    {
+        int line = reader.Line;
+        int column = reader.Column;
+        int offset = reader.Offset;
+
+        reader.Advance();
+        int? current = reader.Current?.Value;
+        while (current.HasValue && current != Constants.DOUBLE_QUOTE && !IsLineBreak(current))
+        {
+            ReadLiteralCharacter(current.Value, line, column);
+            current = reader.Current?.Value;
+        }
+
+        if (current != Constants.DOUBLE_QUOTE)
+        {
+            throw new FormatException($"Se esperaba la comilla de cierre de la cadena de la línea {line}, columna {column}.");
+        }
+
+        reader.Advance();
+        return new Token(TokenKind.STRING_LITERAL, reader.GetLexeme(offset), line, column, offset);
+    }
+
+    private void ReadLiteralCharacter(int current, int line, int column)
+    {
+        if (current == Constants.BACKSLASH)
+        {
+            reader.Advance();
+            if (!IsEscapeCode(reader.Current?.Value))
+            {
+                throw new FormatException($"Escape inválido en el literal de la línea {line}, columna {column}.");
+            }
+        }
+
+        reader.Advance();
+    }
+
+    private static bool IsEscapeCode(int? value) =>
+        value == 'n' || value == 't' || value == 'a' || value == 'r' ||
+        value == Constants.BACKSLASH || value == Constants.SINGLE_QUOTE ||
+        value == Constants.DOUBLE_QUOTE;
 
     private Token ReadSymbol(int current)
     {
@@ -230,13 +305,15 @@ class Lexer
     private static bool IsAsciiDigit(int? value) =>
         value.HasValue && value.Value >= '0' && value.Value <= '9';
 
+    private static bool IsLineBreak(int? value) =>
+        value == Constants.CARRIAGE_RETURN || value == Constants.LINE_FEED;
+
     private void SkipTrivia()
     {
         while (!reader.IsAtEnd)
         {
             int? current = reader.Current?.Value;
-            if (current == Constants.SPACE || current == Constants.TAB ||
-                current == Constants.CARRIAGE_RETURN || current == Constants.LINE_FEED)
+            if (current == Constants.SPACE || current == Constants.TAB || IsLineBreak(current))
             {
                 reader.Advance();
                 continue;
@@ -248,8 +325,7 @@ class Lexer
                 reader.Advance();
 
                 int? character = reader.Current?.Value;
-                while (character.HasValue && character != Constants.CARRIAGE_RETURN &&
-                       character != Constants.LINE_FEED)
+                while (character.HasValue && !IsLineBreak(character))
                 {
                     reader.Advance();
                     character = reader.Current?.Value;
