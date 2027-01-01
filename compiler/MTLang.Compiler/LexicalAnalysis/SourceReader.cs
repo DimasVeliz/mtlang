@@ -49,22 +49,30 @@ public class SourceReader
     }
 
     public void Advance()
-{
-    if (Current is not Rune rune)
     {
-        return;
+        if (Current is not Rune rune)
+        {
+            return;
+        }
+
+        Offset += rune.Utf16SequenceLength;
+
+        if (rune.Value == Constants.LINE_FEED)
+        {
+            Line++;
+            Column = 1;
+        }
+        else if (rune.Value != Constants.CARRIAGE_RETURN || Current?.Value != Constants.LINE_FEED)
+        {
+            Column++;
+        }
+    }
+    public string GetLexeme(int startOffset)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(startOffset);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(startOffset, Offset);
+
+        return source.Substring(startOffset, Offset - startOffset);
     }
 
-    Offset += rune.Utf16SequenceLength;
-
-    if (rune.Value == '\n')
-    {
-        Line++;
-        Column = 1;
-    }
-    else if (rune.Value != '\r' || Current?.Value != '\n')
-    {
-        Column++;
-    }
-}
 }
