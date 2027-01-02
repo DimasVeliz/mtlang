@@ -4,7 +4,7 @@
 
 Inicio del diseño del lexer: 28 de diciembre de 2026, tras la aprobación del capítulo 3. Se trabajará paso a paso, registrando las decisiones que apruebe el autor. La gramática de referencia es [EBNF v0.1](../specification/grammar.ebnf), con sus [restricciones contextuales](../specification/grammar-validation.md) y las [111 decisiones semánticas](../specification/semantics-v0.1.md).
 
-**Estado actual.** El lexer reconoce identificadores ASCII, palabras reservadas, operadores, delimitadores y literales numéricos, de carácter y de cadena, incluidas las cadenas interpoladas. Quedan pendientes los diagnósticos léxicos, el parser y el AST.
+**Estado actual.** El lexer reconoce identificadores ASCII, palabras reservadas, operadores, delimitadores y literales numéricos, de carácter y de cadena, incluidas las cadenas interpoladas. Los errores léxicos incluyen su posición. Quedan pendientes el parser y el AST.
 
 ### Decisiones del lexer
 
@@ -39,11 +39,12 @@ Inicio del diseño del lexer: 28 de diciembre de 2026, tras la aprobación del c
 - `SourceReader` implementa `Current`, `Peek(int distance)`, `Advance()` y `GetLexeme(int startOffset)`. El recorrido de `basic.mtlang` en el Playground confirmó el tratamiento de CRLF y terminó en línea 10, columna 2 y offset 187.
 - `Lexer.NextToken()` omite espacios ASCII, tabulaciones, CR, LF y comentarios de línea que empiezan por `//`. La clase `Constants` centraliza los caracteres que usa el análisis léxico.
 - `NextToken()` reconoce identificadores que empiezan por una letra ASCII o `_` y admite también dígitos ASCII a partir del segundo carácter. El token conserva el lexema y su posición inicial.
-- Al llegar al final, `NextToken()` devuelve `END_OF_FILE` con lexema vacío y la posición actual. Las entradas que empiezan por un tipo de token aún pendiente producen `NotImplementedException`.
+- Al llegar al final, `NextToken()` devuelve `END_OF_FILE` con lexema vacío y la posición actual. Los caracteres inesperados producen `LexicalException`.
 - El lexer clasifica las palabras reservadas tras leer el lexema completo y distingue mayúsculas de minúsculas. `class` se devuelve como `CLASS`, mientras que `className` y los nombres de tipos incorporados se devuelven como `IDENTIFIER`.
 - El lexer reconoce operadores y delimitadores y da prioridad a los símbolos compuestos. Emite `::` como `DOUBLE_COLON`; su interpretación en cortes corresponde al parser.
 - Los literales numéricos admiten una parte entera, una fracción y un exponente. El lexer conserva el lexema original y solo consume la fracción o el exponente cuando contienen al menos un dígito.
 - Los literales de carácter contienen un valor escalar Unicode o un escape permitido. El token conserva el lexema con sus comillas. Los literales de carácter mal formados lanzan una excepción con la posición inicial.
 - El lexer reconoce cadenas entre comillas dobles, incluidas las vacías, y comparte la lectura de escapes con los literales de carácter. Dentro de una cadena, los espacios y `//` forman parte del lexema.
 - El prefijo contiguo `f"` abre una cadena interpolada. El lexer emite tokens de apertura, texto y cierre de cadena, además de delimitadores propios para cada interpolación. Entre esos delimitadores emite tokens de código. En el texto, `{{` y `}}` se conservan en el lexema.
-- El siguiente paso es unificar los diagnósticos léxicos.
+- `LexicalException` expone línea, columna y offset como propiedades. Ante un error, el lexer lanza la excepción y la lectura se detiene.
+- El siguiente paso es empezar el parser por la declaración de paquete y la lista de importaciones.

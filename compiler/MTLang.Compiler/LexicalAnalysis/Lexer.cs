@@ -132,7 +132,8 @@ class Lexer
         }
         else if (token.Kind == TokenKind.END_OF_FILE)
         {
-            throw new FormatException($"Se esperaba cerrar la interpolación antes del fin del archivo en la línea {token.Line}, columna {token.Column}.");
+            throw new LexicalException("Se esperaba cerrar la interpolación antes del fin del archivo",
+                token.Line, token.Column, token.Offset);
         }
 
         return token;
@@ -211,7 +212,8 @@ class Lexer
                         break;
                     }
 
-                    throw new FormatException($"Llave de cierre sin pareja en la línea {reader.Line}, columna {reader.Column}.");
+                    throw new LexicalException("Llave de cierre sin pareja",
+                        reader.Line, reader.Column, reader.Offset);
                 }
 
                 reader.Advance();
@@ -219,7 +221,7 @@ class Lexer
             }
             else
             {
-                ReadLiteralCharacter(current.Value, line, column);
+                ReadLiteralCharacter(current.Value, line, column, offset);
             }
 
             current = reader.Current?.Value;
@@ -227,7 +229,8 @@ class Lexer
 
         if (!current.HasValue || IsLineBreak(current))
         {
-            throw new FormatException($"Se esperaba cerrar la cadena interpolada en la línea {reader.Line}, columna {reader.Column}.");
+            throw new LexicalException("Se esperaba cerrar la cadena interpolada",
+                reader.Line, reader.Column, reader.Offset);
         }
 
         return new Token(TokenKind.INTERPOLATED_STRING_TEXT, reader.GetLexeme(offset), line, column, offset);
@@ -257,13 +260,13 @@ class Lexer
         int? current = reader.Current?.Value;
         if (!current.HasValue || current == Constants.SINGLE_QUOTE || IsLineBreak(current))
         {
-            throw new FormatException($"Se esperaba un carácter en el literal de la línea {line}, columna {column}.");
+            throw new LexicalException("Se esperaba un carácter en el literal", line, column, offset);
         }
 
-        ReadLiteralCharacter(current.Value, line, column);
+        ReadLiteralCharacter(current.Value, line, column, offset);
         if (reader.Current?.Value != Constants.SINGLE_QUOTE)
         {
-            throw new FormatException($"Se esperaba la comilla de cierre del literal de la línea {line}, columna {column}.");
+            throw new LexicalException("Se esperaba la comilla de cierre del literal", line, column, offset);
         }
 
         reader.Advance();
@@ -280,27 +283,27 @@ class Lexer
         int? current = reader.Current?.Value;
         while (current.HasValue && current != Constants.DOUBLE_QUOTE && !IsLineBreak(current))
         {
-            ReadLiteralCharacter(current.Value, line, column);
+            ReadLiteralCharacter(current.Value, line, column, offset);
             current = reader.Current?.Value;
         }
 
         if (current != Constants.DOUBLE_QUOTE)
         {
-            throw new FormatException($"Se esperaba la comilla de cierre de la cadena de la línea {line}, columna {column}.");
+            throw new LexicalException("Se esperaba la comilla de cierre de la cadena", line, column, offset);
         }
 
         reader.Advance();
         return new Token(TokenKind.STRING_LITERAL, reader.GetLexeme(offset), line, column, offset);
     }
 
-    private void ReadLiteralCharacter(int current, int line, int column)
+    private void ReadLiteralCharacter(int current, int line, int column, int offset)
     {
         if (current == Constants.BACKSLASH)
         {
             reader.Advance();
             if (!IsEscapeCode(reader.Current?.Value))
             {
-                throw new FormatException($"Escape inválido en el literal de la línea {line}, columna {column}.");
+                throw new LexicalException("Escape inválido en el literal", line, column, offset);
             }
         }
 
@@ -331,8 +334,7 @@ class Lexer
         }
         else
         {
-            throw new NotImplementedException(
-                "El reconocimiento de este tipo de token todavía está pendiente.");
+            throw new LexicalException($"Carácter inesperado U+{current:X4}", line, column, offset);
         }
 
         return new Token(kind, reader.GetLexeme(offset), line, column, offset);
