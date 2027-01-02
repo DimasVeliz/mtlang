@@ -89,12 +89,56 @@ class Lexer
     };
 
     private readonly SourceReader reader;
+    private readonly Stack<InterpolatedString> interpolatedStrings = new();
+
+    private sealed class InterpolatedString
+    {
+        public bool InExpression { get; set; }
+        public int BraceDepth { get; set; }
+    }
+
     public Lexer(string source)
     {
         this.reader = new SourceReader(source);
     }
 
     public Token NextToken()
+    {
+        if (interpolatedStrings.Count == 0)
+        {
+            return ReadCodeToken();
+        }
+
+        InterpolatedString literal = interpolatedStrings.Peek();
+        if (!literal.InExpression)
+        {
+            return ReadInterpolatedText(literal);
+        }
+
+        Token token = ReadCodeToken();
+        if (token.Kind == TokenKind.LEFT_BRACE)
+        {
+            literal.BraceDepth++;
+        }
+        else if (token.Kind == TokenKind.RIGHT_BRACE)
+        {
+            if (literal.BraceDepth == 0)
+            {
+                literal.InExpression = false;
+                return new Token(TokenKind.INTERPOLATION_END, token.Lexeme, token.Line, token.Column, token.Offset);
+            }
+
+            literal.BraceDepth--;
+        }
+        else if (token.Kind == TokenKind.END_OF_FILE)
+        {
+            throw new FormatException($"Se esperaba cerrar la interpolación antes del fin del archivo en la línea {token.Line}, columna {token.Column}.");
+        }
+
+        return token;
+    }
+
+    private Token ReadCodeToken()
     {
         SkipTrivia();
 
@@ -109,6 +153,12 @@ class Lexer
                 reader.Offset
             );
         }
+        if (current == 'f' && reader.Peek(1)?.Value == Constants.DOUBLE_QUOTE)
+        {
+            interpolatedStrings.Push(new InterpolatedString());
+            return ReadInterpolationMarker(TokenKind.INTERPOLATED_STRING_START, 2);
+        }
+
         if (IsIdentifierStart(current.Value))
         {
             return ReadWord();
@@ -129,6 +179,72 @@ class Lexer
         }
 
         return ReadSymbol(current.Value);
+    }
+
+    private Token ReadInterpolatedText(InterpolatedString literal)
+    {
+        int line = reader.Line;
+        int column = reader.Column;
+        int offset = reader.Offset;
+        int? current = reader.Current?.Value;
+
+        if (current == Constants.DOUBLE_QUOTE)
+        {
+            interpolatedStrings.Pop();
+            return ReadInterpolationMarker(TokenKind.INTERPOLATED_STRING_END, 1);
+        }
+
+        if (current == '{' && reader.Peek(1)?.Value != '{')
+        {
+            literal.InExpression = true;
+            return ReadInterpolationMarker(TokenKind.INTERPOLATION_START, 1);
+        }
+
+        while (current.HasValue && current != Constants.DOUBLE_QUOTE && !IsLineBreak(current))
+        {
+            if (current == '{' || current == '}')
+            {
+                if (reader.Peek(1)?.Value != current)
+                {
+                    if (current == '{')
+                    {
+                        break;
+                    }
+
+                    throw new FormatException($"Llave de cierre sin pareja en la línea {reader.Line}, columna {reader.Column}.");
+                }
+
+                reader.Advance();
+                reader.Advance();
+            }
+            else
+            {
+                ReadLiteralCharacter(current.Value, line, column);
+            }
+
+            current = reader.Current?.Value;
+        }
+
+        if (!current.HasValue || IsLineBreak(current))
+        {
+            throw new FormatException($"Se esperaba cerrar la cadena interpolada en la línea {reader.Line}, columna {reader.Column}.");
+        }
+
+        return new Token(TokenKind.INTERPOLATED_STRING_TEXT, reader.GetLexeme(offset), line, column, offset);
+    }
+
+    private Token ReadInterpolationMarker(TokenKind kind, int length)
+    {
+        int line = reader.Line;
+        int column = reader.Column;
+        int offset = reader.Offset;
+
+        for (int index = 0; index < length; index++)
+        {
+            reader.Advance();
+        }
+
+        return new Token(kind, reader.GetLexeme(offset), line, column, offset);
     }
 
     private Token ReadCharLiteral()

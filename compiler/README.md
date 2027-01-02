@@ -4,7 +4,7 @@
 
 Inicio del diseño del lexer: 28 de diciembre de 2026, tras la aprobación del capítulo 3. Se trabajará paso a paso, registrando las decisiones que apruebe el autor. La gramática de referencia es [EBNF v0.1](../specification/grammar.ebnf), con sus [restricciones contextuales](../specification/grammar-validation.md) y las [111 decisiones semánticas](../specification/semantics-v0.1.md).
 
-**Estado actual.** El lexer está en implementación. Ya recorre el texto fuente, omite espacios y comentarios de línea, reconoce identificadores ASCII, palabras reservadas, operadores, delimitadores, literales numéricos, caracteres y cadenas simples, y emite el token de fin de archivo. Las cadenas interpoladas, el parser y el AST están pendientes.
+**Estado actual.** El lexer reconoce identificadores ASCII, palabras reservadas, operadores, delimitadores y literales numéricos, de carácter y de cadena, incluidas las cadenas interpoladas. Quedan pendientes los diagnósticos léxicos, el parser y el AST.
 
 ### Decisiones del lexer
 
@@ -45,4 +45,5 @@ Inicio del diseño del lexer: 28 de diciembre de 2026, tras la aprobación del c
 - Los literales numéricos admiten una parte entera, una fracción y un exponente. El lexer conserva el lexema original y solo consume la fracción o el exponente cuando contienen al menos un dígito.
 - Los literales de carácter contienen un valor escalar Unicode o un escape permitido. El token conserva el lexema con sus comillas. Los literales de carácter mal formados lanzan una excepción con la posición inicial.
 - El lexer reconoce cadenas entre comillas dobles, incluidas las vacías, y comparte la lectura de escapes con los literales de carácter. Dentro de una cadena, los espacios y `//` forman parte del lexema.
-- El siguiente paso es reconocer las cadenas interpoladas con el prefijo `f"`.
+- El prefijo contiguo `f"` abre una cadena interpolada. El lexer emite tokens de apertura, texto y cierre de cadena, además de delimitadores propios para cada interpolación. Entre esos delimitadores emite tokens de código. En el texto, `{{` y `}}` se conservan en el lexema.
+- El siguiente paso es unificar los diagnósticos léxicos.
